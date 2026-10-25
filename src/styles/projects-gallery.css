@@ -110,15 +110,25 @@
   mask-image: radial-gradient(ellipse at 70% 55%, black, transparent 75%);
   pointer-events: none;
 }
-.projects-hero__title {
+.projects-hero__eyebrow {
   position: relative;
   z-index: 2;
   margin-top: clamp(24px, 4svh, 42px);
+  font-family: var(--font-roboto-mono), monospace;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent-on-dark);
+}
+.projects-hero__title {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
   margin-left: -0.035em;
-  font-size: clamp(100px, min(20.4vw, 31svh), 320px);
+  font-size: clamp(48px, min(8.4vw, 11svh), 170px);
   font-weight: 700;
-  line-height: 0.86;
-  letter-spacing: -0.065em;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
   pointer-events: none;
 }
 .projects-hero__title span {
@@ -829,7 +839,7 @@
 
 @media (max-height: 640px) and (min-width: 641px) {
   .projects-hero__title {
-    font-size: clamp(100px, min(20.4vw, 24svh), 320px);
+    font-size: clamp(48px, min(8.4vw, 8.5svh), 170px);
   }
   .projects-hero__copy p {
     font-size: clamp(28px, 2.7vw, 36px);
@@ -857,9 +867,14 @@
     min-height: 700px;
     padding-top: 100px;
   }
-  .projects-hero__title {
+  .projects-hero__eyebrow {
     margin-top: 20px;
-    font-size: 25vw;
+  }
+  .projects-hero__title {
+    font-size: 11vw;
+  }
+  .projects-hero__title br {
+    display: none;
   }
   /* The Explore row shares a line with the sculpture controls: 43px centres
      its 48px row on the 54px control box at bottom 40px. */

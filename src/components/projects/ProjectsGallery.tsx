@@ -8,8 +8,11 @@ export function ProjectsGallery() {
   return (
     <div className="projects-gallery">
       <header className="projects-hero">
+        <p className="projects-hero__eyebrow">Projects</p>
         <h1 className="projects-hero__title">
-          Projects<span>.</span>
+          I turn inefficient <br />
+          bottlenecks into <br />
+          lasting improvements<span>.</span>
         </h1>
         <KineticSculpture />
         <div className="projects-hero__copy">

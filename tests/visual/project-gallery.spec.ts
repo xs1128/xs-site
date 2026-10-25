@@ -25,7 +25,10 @@ test('Gallery expands labelled works in place and preserves the Homelab story', 
   });
   await page.goto('/projects');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Projects.' }),
+    page.getByRole('heading', {
+      level: 1,
+      name: /^I turn inefficient\s+bottlenecks into\s+lasting improvements\.$/,
+    }),
   ).toBeVisible();
   const github = page.getByRole('link', {
     name: 'GitHub profile (opens in a new tab)',
