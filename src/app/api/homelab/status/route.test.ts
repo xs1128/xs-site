@@ -48,6 +48,51 @@ describe('Homelab status feed', () => {
     );
   });
 
+  it('adds uptime and response times, dropping stale or broken entries', async () => {
+    const uptime = {
+      machine: { bootedAt: '2026-08-16T17:34:49Z', stale: false },
+      services: [
+        { name: 'Photos', stale: false, uptime24h: 99.92, responseTimeMs: 42 },
+        { name: 'Other', stale: true, uptime24h: 50 },
+      ],
+    };
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/services.json')
+        ? Response.json({
+            ...snapshot,
+            services: [
+              ...snapshot.services,
+              { ...snapshot.services[0], name: 'Other' },
+            ],
+          })
+        : String(input).endsWith('/api/uptime')
+          ? Response.json(uptime)
+          : new Response(''),
+    );
+    const body = await (await GET()).json();
+    expect(body.bootedAt).toBe('2026-08-16T17:34:49Z');
+    expect(body.services[0]).toMatchObject({
+      uptime24h: 99.92,
+      responseTimeMs: 42,
+    });
+    expect(body.services[1]).not.toHaveProperty('uptime24h');
+  });
+
+  it('keeps statuses when the uptime feed is broken', async () => {
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/services.json')
+        ? Response.json(snapshot)
+        : String(input).endsWith('/api/uptime')
+          ? Response.json({ machine: { bootedAt: 'soon', stale: false } })
+          : new Response(''),
+    );
+    const response = await GET();
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body).not.toHaveProperty('bootedAt');
+    expect(body.services[0].status).toBe('Sign-in required');
+  });
+
   it.each([
     { checkedAt: 'not a date', services: snapshot.services },
     { ...snapshot, services: [{ ...snapshot.services[0], httpStatus: '200' }] },

@@ -11,6 +11,8 @@ import {
 import styles from './homelab-status.module.css';
 import sceneStyles from './projects.module.css';
 
+const percent = (value: number) => Math.floor(value * 10) / 10;
+
 function ServiceLogo({ logo, icon }: { logo?: string; icon: string }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -90,6 +92,16 @@ export function HomelabStatus() {
   const historical = stale || failed;
   const responding = snapshot?.services.filter(isResponding).length ?? 0;
   const total = snapshot?.services.length ?? 0;
+  const hours =
+    snapshot?.bootedAt && now
+      ? Math.floor((now - Date.parse(snapshot.bootedAt)) / 3600000)
+      : null;
+  const uptime =
+    hours === null
+      ? null
+      : hours < 48
+        ? `${hours} ${hours === 1 ? 'hour' : 'hours'}`
+        : `${Math.floor(hours / 24)} days`;
   const categories = [
     'All apps',
     ...new Set(snapshot?.services.map((service) => service.category)),
@@ -129,10 +141,13 @@ export function HomelabStatus() {
                 <span className={styles.skeletonTally} aria-hidden="true" />
               )}
               <p>
-                {historical
+                {historical && snapshot
                   ? 'responding at the last check'
                   : 'services responding'}
               </p>
+              {uptime && !historical && (
+                <p className={styles.machine}>Mac mini up {uptime} straight</p>
+              )}
             </div>
           </header>
           <div className={styles.checkBar}>
@@ -268,6 +283,26 @@ export function HomelabStatus() {
                               : service.status}
                           </span>
                         </div>
+                        {!historical && service.uptime24h !== undefined && (
+                          <dl className={styles.stats}>
+                            <div data-low={service.uptime24h < 99 || undefined}>
+                              <dt>Up 24h</dt>
+                              <dd>
+                                {percent(service.uptime24h)}
+                                <small>%</small>
+                              </dd>
+                            </div>
+                            {service.responseTimeMs !== undefined && (
+                              <div>
+                                <dt>Latency</dt>
+                                <dd>
+                                  {Math.round(service.responseTimeMs)}
+                                  <small>ms</small>
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
+                        )}
                       </a>
                     </article>
                   ))}
@@ -297,9 +332,11 @@ export function HomelabStatus() {
             )}
             {historical && (
               <p className={styles.notice}>
-                {failed
-                  ? 'Couldn’t refresh. These are the last known results.'
-                  : 'This check is over 10 minutes old. Current status is unknown.'}
+                {!snapshot
+                  ? 'Can’t reach the Mac mini right now. Trying again every minute.'
+                  : failed
+                    ? 'Couldn’t refresh. These are the last known results.'
+                    : 'This check is over 10 minutes old. Current status is unknown.'}
               </p>
             )}
           </footer>

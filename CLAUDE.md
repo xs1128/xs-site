@@ -79,6 +79,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - Lenis (`ProjectScroll`) runs on the detail pages only, not the gallery.
 - The projects menu button is pinned (`position: fixed`) and `ProjectNavigation` picks its `data-tone` from the background behind it, skipping the nav bar itself. Its menu links to `#selected-work` and `#made-to-play`.
 - Outer sections pad with `--project-edge` (the gutter, growing past 1760px so content stays within 1600px). Panels nested inside them keep `--project-gutter`; giving them the edge would double the inset.
+- `/api/homelab/status` merges `homelab.xsooi.com/api/uptime` (machine boot time, per-app 24h uptime and response time) by service name. That feed is optional: a failure or bad entry drops the numbers, never the status.
 - A `liveUrl` starting with `/` is internal and opens in the same tab.
 - Loading states are shimmer skeletons on the global `shimmer` keyframes: the Homelab status list, the lazily loaded story, cover images and the footer avatar (`data-loaded`). The sculpture's fallback is its first frame projected in JS with the shader's maths, so changing the shader's angles, tilt or scale means updating `FALLBACK_DOTS` too.
 - Phone hero: the Explore row shares a line with the sculpture controls (`bottom: 43px` centres it on their box). Below 345px there is no room, so the copy sits above them. Below 300px (split-screen, zoomed phones) gutters drop to 12px and the nav hides its label visually.

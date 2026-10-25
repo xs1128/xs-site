@@ -8,19 +8,28 @@ export interface HomelabService {
   url: string;
   logo?: string;
   icon: string;
+  uptime24h?: number;
+  responseTimeMs?: number;
 }
 
 export interface HomelabSnapshot {
   checkedAt: string;
+  bootedAt?: string;
   services: HomelabService[];
 }
+
+const isDate = (value: unknown): value is string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value));
+const isPercent = (value: unknown): value is number =>
+  typeof value === 'number' && value >= 0 && value <= 100;
+const isDuration = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 export function parseHomelabSnapshot(value: unknown): HomelabSnapshot {
   if (!value || typeof value !== 'object') throw new Error('Invalid snapshot');
   const snapshot = value as Record<string, unknown>;
   if (
-    typeof snapshot.checkedAt !== 'string' ||
-    !Number.isFinite(Date.parse(snapshot.checkedAt)) ||
+    !isDate(snapshot.checkedAt) ||
     !Array.isArray(snapshot.services) ||
     snapshot.services.length === 0
   ) {
@@ -70,9 +79,17 @@ export function parseHomelabSnapshot(value: unknown): HomelabSnapshot {
         typeof service.icon === 'string'
           ? service.icon
           : (service.name as string).slice(0, 2).toUpperCase(),
+      uptime24h: isPercent(service.uptime24h) ? service.uptime24h : undefined,
+      responseTimeMs: isDuration(service.responseTimeMs)
+        ? service.responseTimeMs
+        : undefined,
     };
   });
-  return { checkedAt: snapshot.checkedAt, services };
+  return {
+    checkedAt: snapshot.checkedAt,
+    bootedAt: isDate(snapshot.bootedAt) ? snapshot.bootedAt : undefined,
+    services,
+  };
 }
 
 function isDashboardLogo(value: string) {
