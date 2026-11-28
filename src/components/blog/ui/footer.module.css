@@ -34,7 +34,7 @@ footer.footer {
   justify-content: center;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: clamp(32px, 5vw, 64px);
+  gap: clamp(48px, 8vw, 112px);
   padding: 0;
 }
 
@@ -48,8 +48,6 @@ footer.footer {
 
 .section {
   flex: 0 0 auto;
-  width: 18%;
-  min-width: 160px;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
@@ -58,8 +56,6 @@ footer.footer {
 
 .footer .sectionLinks {
   flex: 0 0 auto;
-  width: 14%;
-  min-width: 120px;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
@@ -81,12 +77,10 @@ footer.footer {
   }
 
   .section {
-    width: auto;
     align-items: center;
   }
 
   .footer .sectionLinks {
-    width: auto;
     align-items: flex-start;
     margin-top: calc(-1 * clamp(24px, 4vw, 48px));
   }
@@ -250,7 +244,6 @@ footer.footer {
   }
   .section,
   .footer .sectionLinks {
-    min-width: 0;
     max-width: 100%;
   }
   .footer .email {
