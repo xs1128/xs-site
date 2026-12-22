@@ -75,10 +75,16 @@
   text-wrap: pretty;
 }
 .projects-showcase {
-  padding: 128px var(--project-edge) 0;
+  /* Title above the sun, links down on the sand. */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(96px, 13svh, 140px) var(--project-edge) 40px;
 }
 .projects-showcase .projects-detail__title {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 /* The story pads itself with the gutter; this adds the rest of the edge. */
 .projects-detail__story {

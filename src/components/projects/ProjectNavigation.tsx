@@ -8,7 +8,7 @@ import { FullScreenNav } from '@/components/navigation/FullScreenNav';
 // Coloured surfaces the pinned menu button can sit over: charcoal, unless they
 // carry a light tone.
 const SURFACES =
-  '.projects-hero, .projects-panel, .projects-banner, .projects-detail__hero, .projects-sun__frame';
+  '.projects-hero, .projects-panel, .projects-banner, .projects-detail__hero, .projects-sun__frame, [data-surface]';
 
 export interface ProjectNavigationProps {
   appearance?: 'paper' | 'dark';
@@ -32,6 +32,16 @@ export function ProjectNavigation({
     const surfaces = document.querySelectorAll(SURFACES);
     const under = new Set<Element>();
     let observer: IntersectionObserver | null = null;
+    // Pinned panels lie on top of each other: the last one shows.
+    const look = () => {
+      const top = [...surfaces].findLast((el) => under.has(el));
+      setOnLight(!top || top.getAttribute('data-tone') === 'light');
+    };
+    // The day on the Portfolio & Blog page turns dark while it is pinned.
+    const tones = new MutationObserver(look);
+    surfaces.forEach((el) =>
+      tones.observe(el, { attributeFilter: ['data-tone'] }),
+    );
     const watch = () => {
       observer?.disconnect();
       under.clear();
@@ -43,9 +53,7 @@ export function ProjectNavigation({
           entries.forEach(({ target, isIntersecting }) =>
             isIntersecting ? under.add(target) : under.delete(target),
           );
-          // Pinned panels lie on top of each other: the last one shows.
-          const top = [...surfaces].findLast((el) => under.has(el));
-          setOnLight(!top || top.getAttribute('data-tone') === 'light');
+          look();
         },
         {
           rootMargin: `${-y}px ${x + 1 - clientWidth}px ${y + 1 - clientHeight}px ${-x}px`,
@@ -57,6 +65,7 @@ export function ProjectNavigation({
     addEventListener('resize', watch);
     return () => {
       observer?.disconnect();
+      tones.disconnect();
       removeEventListener('resize', watch);
     };
   }, []);

@@ -1,0 +1,299 @@
+.day {
+  position: relative;
+  /* Four screens of scrolling for the day, two more into the stone. */
+  height: 720svh;
+  background: var(--color-card-bg);
+  font-family: var(--font-display);
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  outline: none;
+  /* A sunrise until the drawing is ready, and where it can't be drawn. */
+  background: linear-gradient(
+    var(--color-card-bg),
+    color-mix(in srgb, var(--color-accent) 45%, var(--color-landing-bg)) 42%,
+    var(--color-card-bg) 42.1%
+  );
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.day[data-ready] .canvas {
+  opacity: 1;
+}
+.intro {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: grid;
+  height: 100svh;
+  /* The sun may rise behind the words: let it be grabbed there. */
+  pointer-events: none;
+}
+.intro :is(a, button) {
+  pointer-events: auto;
+}
+
+.stage h2 {
+  position: absolute;
+  z-index: 1;
+  top: clamp(96px, 13svh, 140px);
+  font-size: var(--text-heading);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 260ms ease,
+    translate 700ms var(--ease-out-expo);
+}
+.stage .warm {
+  right: var(--project-edge);
+}
+.stage .calm {
+  left: var(--project-edge);
+}
+.day[data-letter='x'] .warm,
+.day[data-letter='s'] .calm {
+  opacity: 1;
+  translate: 0;
+}
+
+.sun {
+  --reach: min(30vw, 27svh);
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--reach) / -2);
+  left: calc(var(--reach) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--reach);
+  height: var(--reach);
+  border-radius: 50%;
+  color: var(--color-text-on-dark);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Through the person's eyes there is nothing but the view. */
+.intro {
+  transition: opacity 260ms ease;
+}
+.day[data-inside] :is(.intro, .sun),
+.day[data-inside] .stage h2 {
+  opacity: 0;
+}
+.person {
+  --chip: 26px;
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--tall) / -2 - var(--chip) - 8px);
+  left: -24px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 48px;
+  height: calc(var(--tall) + var(--chip) + 14px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.person[hidden] {
+  display: none;
+}
+.person svg {
+  width: var(--chip);
+  height: var(--chip);
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--color-about-bg);
+  color: var(--color-text-on-dark);
+  transition: scale 200ms var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .person:hover svg {
+    scale: 1.18;
+  }
+}
+.look {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  /* Up and down still scrolls: the day goes on. */
+  touch-action: pan-y;
+}
+.tools {
+  position: absolute;
+  z-index: 2;
+  bottom: 40px;
+  left: var(--project-edge);
+  display: flex;
+  gap: 8px;
+}
+.tools button,
+.moves {
+  /* An edge for the night. */
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--color-text-on-dark) 28%, transparent);
+}
+.tools button {
+  border: 0;
+  cursor: pointer;
+}
+.moves {
+  position: absolute;
+  z-index: 2;
+  right: var(--project-edge);
+  bottom: 40px;
+  display: flex;
+  background: var(--color-about-bg);
+}
+.moves button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 132px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-dark);
+  font: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.moves button[data-playing] {
+  background: var(--color-text-on-dark);
+  color: var(--color-text-on-light);
+}
+@media (hover: hover) {
+  .moves button:not([data-playing]):hover {
+    background: var(--color-nav-panel);
+  }
+}
+.sun:active {
+  cursor: grabbing;
+}
+/* An arrow on the sun and a ring that swells three times: it can be moved. */
+.sun svg,
+.sun::after {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.day[data-ready]:not([data-moved]) .sun svg {
+  opacity: 1;
+}
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+}
+
+/* Without a drawing: the words over a painted sunrise, under the title. */
+.day[data-plain] {
+  height: auto;
+}
+.day[data-plain] .intro {
+  position: static;
+  height: auto;
+}
+.day[data-plain] .canvas {
+  display: none;
+}
+.day[data-plain] .stage {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  height: 80svh;
+  padding: 40px var(--project-edge);
+}
+.day[data-plain] .stage h2 {
+  position: static;
+  opacity: 1;
+  translate: 0;
+}
+.day[data-plain] .calm {
+  justify-self: end;
+}
+
+/* The project tabs lie along the bottom here. */
+@media (max-width: 960px) {
+  .tools,
+  .moves {
+    bottom: 104px;
+  }
+}
+/* Too narrow for one row: his moves lie below, across the screen. */
+@media (max-width: 860px) {
+  .tools {
+    bottom: 164px;
+  }
+  .moves {
+    left: var(--project-edge);
+  }
+  .moves button {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .day:not([data-plain]) .intro {
+    height: calc(100svh - 72px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day[data-ready]:not([data-moved]) .sun::after {
+    animation: call 1.5s var(--ease-out-quart) 1s 3;
+  }
+}
+/* One screen under its title: only a hand moves the sun. CSS, not an
+   attribute: the server doesn't know the setting. */
+@media (prefers-reduced-motion: reduce) {
+  .day {
+    height: auto;
+  }
+  .day .intro {
+    position: static;
+    height: auto;
+  }
+  .stage {
+    position: relative;
+  }
+  .day:not([data-plain]) .stage h2 {
+    top: 40px;
+  }
+  .day .sun svg {
+    opacity: 1;
+  }
+  .stage h2,
+  .canvas,
+  .sun svg {
+    transition: none;
+  }
+}
+@keyframes call {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}

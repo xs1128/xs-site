@@ -1,77 +1,22 @@
-.concepts {
-  margin-top: 56px;
-  font-family: var(--font-display);
-}
-.scene {
-  position: relative;
-  isolation: isolate;
-  height: clamp(460px, 92svh, 900px);
-  overflow: hidden;
-  view-timeline-name: --scene;
-}
-.scene h2 {
-  position: relative;
-  z-index: 1;
-  padding: clamp(40px, 6vw, 88px) var(--project-edge);
-  font-size: var(--text-heading);
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
-
-/* 1. Colour: every shade of the palette, once. */
-.colour {
-  background: var(--color-card-bg);
-}
-.sun {
-  position: absolute;
-  z-index: -1;
-  bottom: 18%;
-  left: 68%;
-  width: min(84vw, 108svh);
-  aspect-ratio: 2;
-  translate: -50%;
-  overflow: hidden;
-}
-.sun span {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 100%;
-  aspect-ratio: 1;
-  translate: -50%;
-  border-radius: 50%;
-  background: var(--color-landing-bg);
-}
-.sun span:nth-child(2) {
-  top: 26%;
-  width: 74%;
-  background: var(--color-terracotta);
-}
-.sun span:nth-child(3) {
-  top: 54%;
-  width: 46%;
-  background: var(--color-accent);
-}
-.ground {
-  position: absolute;
-  inset: auto 0 0;
-  height: 18%;
-  background: var(--color-about-bg);
-}
-
-/* 2. Type: the words are the picture. */
 .type {
   display: grid;
   align-items: center;
-  background: var(--color-about-bg);
+  height: clamp(460px, 92svh, 900px);
+  overflow: hidden;
+  /* The inside of the sun: the scene above ends on this colour. */
+  background: var(--color-accent);
   color: var(--color-text-on-dark);
+  font-family: var(--font-display);
+  view-timeline-name: --type;
 }
 .type h2 {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.24em;
+  padding: 40px var(--project-edge);
   font-size: min(17.5vw, 31svh, 300px);
   line-height: 0.94;
+  letter-spacing: -0.035em;
 }
 .word {
   /* Room for the letters' tails. */
@@ -83,81 +28,12 @@
   display: block;
 }
 .word:nth-child(2) {
-  color: var(--color-accent);
-}
-
-/* 3. Calm: raked sand, and one ball that disturbs it. */
-.calm {
-  background: repeating-linear-gradient(
-    0deg,
-    var(--color-landing-bg) 0 17px,
-    var(--color-border) 17px 20px
-  );
-}
-.calm h2 {
-  position: absolute;
-  bottom: 0;
-}
-.garden {
-  --ball: clamp(88px, 13vw, 190px);
-  position: absolute;
-  z-index: -1;
-  top: 38%;
-  left: 68%;
-}
-.garden span {
-  position: absolute;
-  border-radius: 50%;
-}
-.rings {
-  --reach: calc(var(--ball) * 3.4);
-  top: calc(var(--reach) / -2);
-  left: calc(var(--reach) / -2);
-  width: var(--reach);
-  aspect-ratio: 1;
-  background: repeating-radial-gradient(
-    circle,
-    var(--color-landing-bg) 0 17px,
-    var(--color-border) 17px 20px
-  );
-}
-/* What the ball rolled flat on its way in. */
-.garden .groove {
-  top: calc(var(--ball) * -0.3);
-  right: 0;
-  width: 100vw;
-  height: calc(var(--ball) * 0.6);
-  border-radius: 0;
-  background: linear-gradient(
-    180deg,
-    var(--color-border),
-    var(--color-card-bg) 30% 80%,
-    var(--color-landing-bg)
-  );
-}
-.ball {
-  top: calc(var(--ball) / -2);
-  left: calc(var(--ball) / -2);
-  width: var(--ball);
-  aspect-ratio: 1;
-  background: radial-gradient(
-    circle at 34% 28%,
-    var(--color-terracotta),
-    var(--color-accent) 46%,
-    var(--color-accent-on-light)
-  );
-  box-shadow: calc(var(--ball) * 0.1) calc(var(--ball) * 0.14)
-    calc(var(--ball) * 0.22)
-    color-mix(in srgb, var(--color-about-bg) 45%, transparent);
+  color: var(--color-text-on-light);
 }
 
 @media (max-width: 640px) {
-  .scene {
+  .type {
     height: clamp(420px, 76svh, 680px);
-  }
-  .sun {
-    left: 50%;
-    width: 130vw;
   }
   .type h2 {
     font-size: 24vw;
@@ -167,59 +43,16 @@
 /* A module can't be reached by the global reduced-motion block. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .sun span,
-    .word > span,
-    .rings,
-    .groove,
-    .ball {
-      animation: rise var(--ease-out-quart) both;
-      animation-timeline: --scene;
-    }
-    .sun span {
-      animation-range: entry calc(20% + var(--step) * 14%) cover
-        calc(42% + var(--step) * 5%);
-    }
     .word > span {
-      animation-name: lift;
+      animation: lift var(--ease-out-quart) both;
+      animation-timeline: --type;
       animation-range: entry calc(30% + var(--step) * 10%) entry
         calc(74% + var(--step) * 10%);
     }
-    .ball,
-    .groove {
-      animation-name: roll;
-      animation-range: entry 35% cover 52%;
-    }
-    .groove {
-      animation-name: press;
-    }
-    .rings {
-      animation-name: spread;
-      animation-range: cover 42% cover 60%;
-    }
-  }
-}
-@keyframes rise {
-  from {
-    transform: translateY(60%);
   }
 }
 @keyframes lift {
   from {
     transform: translateY(112%);
-  }
-}
-@keyframes roll {
-  from {
-    transform: translateX(-90vw);
-  }
-}
-@keyframes press {
-  from {
-    transform: translateX(-90vw);
-  }
-}
-@keyframes spread {
-  from {
-    transform: scale(0.2);
   }
 }

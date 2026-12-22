@@ -67,13 +67,12 @@ export default async function ProjectPage({
         {caseStudy ? (
           <WorkDetails work={project} caseStudy={caseStudy} />
         ) : (
-          <>
+          <DesignConcepts>
             <header className="projects-showcase">
               <h1 className="projects-detail__title">{project.title}</h1>
               <WorkLinks work={project} />
             </header>
-            <DesignConcepts />
-          </>
+          </DesignConcepts>
         )}
         {story && (
           <div className="projects-detail__story">

@@ -290,30 +290,145 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
   expect(column.map(({ down }) => down)).toEqual([-1, 0, 1]);
 });
 
-test('The design scenes play on scroll and stand finished without motion', async ({
+// Drawn by the processor, one frame can take seconds.
+const patient = expect.configure({ timeout: 20_000 });
+// The test browser has no graphics chip, and the scene would step aside. A small
+// window keeps the frames quick.
+const drawAnyway = async (page: Page, isMobile: boolean) => {
+  await page.setViewportSize(
+    isMobile ? { width: 320, height: 480 } : { width: 640, height: 400 },
+  );
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'devicePixelRatio', { value: 0.5 });
+    const UNMASKED_RENDERER = 0x9246;
+    const { getParameter } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === UNMASKED_RENDERER ? '' : getParameter.call(this, name);
+    };
+  });
+};
+
+test('The sun moves with the scroll, a drag or a key, and its shadow is two letters', async ({
   page,
+  isMobile,
 }) => {
-  const moved = () =>
-    page.getByLabel('Design concepts').evaluate(
-      (section) =>
-        [...section.querySelectorAll('span')].filter((part) => {
-          const { transform } = getComputedStyle(part);
-          return !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(transform);
-        }).length,
-    );
+  test.slow();
+  await drawAnyway(page, isMobile);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects/portfolio');
-  for (const name of [/^Warm/, /^Big words/, /^Calm/])
-    await expect(page.getByRole('heading', { name })).toHaveCount(1);
-  expect(await moved()).toBeGreaterThan(0);
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
-  );
-  await expect.poll(moved).toBe(0);
+  const day = page.getByLabel('A day in the sand');
+  const sun = page.getByRole('slider', { name: 'Move the sun' });
+  const menu = page.getByRole('button', { name: 'Open navigation menu' });
+  await expect(day).toHaveAttribute('data-ready', '', { timeout: 20_000 });
+  await patient(sun).toHaveAttribute('aria-valuetext', 'Sunrise');
 
+  const go = (time: number) =>
+    day.evaluate((section: HTMLElement, time) => {
+      // The day is the first part of the way; then the stone opens.
+      const track = (section.offsetHeight - innerHeight) * 0.66;
+      scrollTo({ top: track * time, behavior: 'instant' });
+    }, time);
+  for (const [time, value, heading] of [
+    [0.26, /an X/, /^Warm/],
+    [0.7, /an S/, /^Calm/],
+  ] as const) {
+    await go(time);
+    await patient(sun).toHaveAttribute('aria-valuetext', value);
+    await expect(page.getByRole('heading', { name: heading })).toHaveCSS(
+      'opacity',
+      '1',
+    );
+    await patient(menu).toHaveAttribute('data-tone', 'light');
+  }
+  await go(1);
+  await patient(sun).toHaveAttribute('aria-valuetext', 'Night');
+  await patient(menu).toHaveAttribute('data-tone', 'dark');
+  // The way ends inside the sun, which is bright.
+  await go(1 / 0.66);
+  await patient(menu).toHaveAttribute('data-tone', 'light');
+
+  // Dragging the sun scrolls the page: there is only one time of day.
+  await go(0);
+  await patient(sun).toHaveAttribute('aria-valuenow', '0');
+  const { width } = page.viewportSize()!;
+  const box = (await sun.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.8 * 0.26, y, { steps: 4 });
+  await page.mouse.up();
+  await patient(sun).toHaveAttribute('aria-valuetext', /an X/);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
+
+  await sun.press('End');
+  await patient(sun).toHaveAttribute('aria-valuetext', 'Night');
+  await sun.press('Home');
+  await patient(sun).toHaveAttribute('aria-valuetext', 'Sunrise');
+});
+
+test('One can be the person on the sand, climb the stones, and go back', async ({
+  page,
+  isMobile,
+}) => {
+  test.slow();
+  await drawAnyway(page, isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/projects/portfolio');
-  expect(await moved()).toBe(0);
+  const day = page.getByLabel('A day in the sand');
+  const person = page.getByRole('button', { name: /^Be this person/ });
+  await patient(day).toHaveAttribute('data-ready', '');
+  await person.press('Enter');
+  await patient(day).toHaveAttribute('data-person', 'stands');
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeFocused();
+  const top = await page.evaluate(() => scrollY);
+
+  // Nobody steers: he knows the way up, and the eye steps back to see it.
+  await page.getByRole('button', { name: 'Climb' }).press('Enter');
+  await patient(day).toHaveAttribute('data-person', 'climbs');
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+
+  await page.keyboard.press('Escape');
+  await patient(day).toHaveAttribute('data-person', '');
+  await expect(person).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
+});
+
+test('Without motion only a hand moves the sun, and without WebGL the words stay', async ({
+  page,
+  isMobile,
+}) => {
+  test.slow();
+  await drawAnyway(page, isMobile);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/portfolio');
+  const day = page.getByLabel('A day in the sand');
+  const sun = page.getByRole('slider', { name: 'Move the sun' });
+  await expect(day).toHaveAttribute('data-ready', '', { timeout: 20_000 });
+  await patient(sun).toHaveAttribute('aria-valuetext', /an X/);
+  // One screen, and its words lie below the title.
+  const title = (await page.locator('h1').boundingBox())!;
+  const warm = (await page
+    .getByRole('heading', { name: /^Warm/ })
+    .boundingBox())!;
+  expect(warm.y).toBeGreaterThan(title.y + title.height);
+  // Focus may bring the sun into view; the keys then leave the page alone.
+  await sun.focus();
+  const top = await page.evaluate(() => scrollY);
+  for (let i = 0; i < 5; i++) await sun.press('PageUp');
+  await patient(sun).toHaveAttribute('aria-valuetext', /an S/);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.reload();
+  await expect(day).toHaveAttribute('data-plain', 'true');
+  for (const name of [/^Warm/, /^Calm/])
+    await expect(page.getByRole('heading', { name })).toHaveCSS('opacity', '1');
+  await patient(sun).toHaveCount(0);
 });
 
 test('A case study shows on its first screen that more follows', async ({
