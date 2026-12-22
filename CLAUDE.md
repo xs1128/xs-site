@@ -76,7 +76,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - The Mac mini's app logos (`[data-app]`) are local copies in `public/projects/apps/` (Jellyfin from dashboard-icons, the rest from the homelab dashboard). They sit behind the chassis and only move, never fade, so the case hides them when shut. `mini-app` keyframes and the `data-app` branch in `ProjectScene` share timing.
 - Covers are portrait by `aspect-ratio: 3 / 4`; the label sits in flow above the title area and the title is capped at `max-height: 100%`, so long titles wrap into a second column instead of reaching the label.
 - The gallery ends with `SunField`: a fixed mellow yellow sun on charcoal whose beam follows the pointer (or a tap) and lights hidden notes. The beam is an HTML box with a soft conic mask, turned on the compositor; its notes counter-turn. No SVG blur: it repainted every turn on phones. Each note has `wide` and `narrow` spots; phones crop the sides, so keep `narrow` within x 320-880. It replaced the drag-and-flip letter box.
-- Lenis (`ProjectScroll`) runs on the detail pages only, not the gallery.
+- Lenis (`ProjectScroll`) runs on the detail pages only, not the gallery. It runs frames only while easing: anything new that starts a Lenis scroll must call `wake`.
 - The projects menu button is pinned (`position: fixed`) and `ProjectNavigation` picks its `data-tone` from the background behind it, skipping the nav bar itself. Its menu links to `#selected-work` and `#made-to-play`.
 - Outer sections pad with `--project-edge` (the gutter, growing past 1760px so content stays within 1600px). Panels nested inside them keep `--project-gutter`; giving them the edge would double the inset.
 - `/api/homelab/status` merges `homelab.xsooi.com/api/uptime` (machine boot time, per-app 24h uptime and response time) by service name. That feed is optional: a failure or bad entry drops the numbers, never the status.
@@ -111,6 +111,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - `next/font/local` from `src/fonts/`, via `--font-roboto-mono` / `--font-hubot-sans`. Don't go back to `@fontsource` — no preload.
 - **Ship only Roboto Mono 400/500 and Hubot Sans 400.** CSS asks for 700; that bold is synthesised and the design is built on it. A real 700 file changes the type — tried once, reverted.
 - Both faces keep next/font's default `adjustFontFallback` (`size-adjust` metrics, holds CLS down), which only works while every rendered character exists in the font. The CTA arrow was `↓` (U+2193), absent from Roboto Mono, and the Arial fallback redrew it — it's a lucide `ArrowDown` now. Check the cmap before adding non-ASCII to Roboto Mono text.
+- Blog faces live in `src/fonts/blog.ts`, not `index.ts`: next/font preloads every face in an imported module, so one file put them on `/`.
 
 ## Before pushing
 

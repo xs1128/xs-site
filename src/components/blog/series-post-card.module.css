@@ -1,0 +1,89 @@
+/* Two classes each: `.blog-root *` resets padding and margin at one. */
+.card .content {
+  display: flex;
+  flex-direction: row;
+  min-height: 180px;
+}
+
+.card .media {
+  position: relative;
+  flex-shrink: 0;
+  width: clamp(180px, 25vw, 280px);
+  align-self: stretch;
+}
+
+.card .image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-color: #ffffff;
+}
+
+.card .skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #3e454c 0%, #4a535c 50%, #3e454c 100%);
+  background-size: 200% 100%;
+  animation: cardShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes cardShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.card .text {
+  flex: 1;
+  padding: clamp(24px, 5vh, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.card .title {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-dark-text);
+  margin-bottom: clamp(12px, 2vh, 16px);
+}
+
+.card .meta {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: #cccccc;
+  margin-bottom: clamp(12px, 2vh, 16px);
+}
+
+.card .excerpt {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: #cccccc;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .card .content {
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .card .media {
+    width: 100%;
+    height: clamp(160px, 20vw, 220px);
+    align-self: auto;
+  }
+
+  .card .text {
+    padding: clamp(20px, 4vh, 28px);
+  }
+}

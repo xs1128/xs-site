@@ -129,7 +129,9 @@ export function ProjectCover({ project, open, onToggle }: ProjectCoverProps) {
             fill
             sizes="(max-width: 640px) 62vw, 40vw"
             // Phones slide the covers sideways: load all, not just the first.
+            // Low priority stops React preloading them ahead of the hero.
             loading="eager"
+            fetchPriority="low"
             className="projects-cover__image"
             onLoad={() => setLoaded(true)}
           />

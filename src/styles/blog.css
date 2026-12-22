@@ -265,7 +265,8 @@ body:has(.blog-root) {
     padding: var(--spacing-lg) 0 var(--spacing-md);
   }
 
-  .post-sidebar {
+  .post-sidebar,
+  .blog-menu-label {
     display: none;
   }
 }

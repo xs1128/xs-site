@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getAvatarUrl } from '@/lib/blog/supabase/settings';
 import Tooltip from '@/components/blog/ui/Tooltip';
-import { hubotSansBlog, robotoMonoBlog } from '@/fonts';
+import { hubotSansBlog, robotoMonoBlog } from '@/fonts/blog';
 import styles from './footer.module.css';
 
 interface SocialLink {

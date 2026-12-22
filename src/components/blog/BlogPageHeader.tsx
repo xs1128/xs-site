@@ -1,6 +1,5 @@
 'use client';
 
-import { useIsMobile } from '@/hooks/useBreakpoint';
 import AnimatedButton from '@/components/blog/ui/AnimatedButton';
 
 interface BlogPageHeaderProps {
@@ -8,8 +7,6 @@ interface BlogPageHeaderProps {
 }
 
 export default function BlogPageHeader({ onMenuClick }: BlogPageHeaderProps) {
-  const isMobile = useIsMobile();
-
   const headerStyle: React.CSSProperties = {
     position: 'sticky',
     top: 0,
@@ -60,7 +57,7 @@ export default function BlogPageHeader({ onMenuClick }: BlogPageHeaderProps) {
         >
           ☰
         </span>
-        {!isMobile && <span>MENU</span>}
+        <span className="blog-menu-label">MENU</span>
       </AnimatedButton>
     </header>
   );

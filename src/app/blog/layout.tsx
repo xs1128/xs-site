@@ -3,7 +3,7 @@ import Script from 'next/script';
 import { siteConfig, blogUrl } from '@/lib/blog/seo';
 import '@/styles/blog.css';
 import Footer from '@/components/blog/ui/Footer';
-import { hubotSansBlog, robotoMonoBlog } from '@/fonts';
+import { hubotSansBlog, robotoMonoBlog } from '@/fonts/blog';
 
 // Unset means no script, so dev and previews stay out of the stats.
 const goatCounterCode = process.env.NEXT_PUBLIC_GOATCOUNTER_CODE;

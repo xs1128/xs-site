@@ -334,4 +334,3 @@ if (loading) {
 - **SeriesHeader** - Series detail page header
 - **SeriesPostList** - Series posts list with skeleton loading
 - **SeriesPostCard** - Individual series post card with hero image
-- **SeriesPostCardSkeleton** - Loading state for series post cards

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import { NameScene } from '@/components/3d/landing/NameScene';
 import { useScrollParallax } from '@/hooks/useScrollParallax';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -11,23 +11,6 @@ const MAX_TILT_DEG = 5;
 export interface NameDisplayProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
-
-// Lazy load 3D scene component
-const NameSceneContent = dynamic(
-  () =>
-    import('@/components/3d/landing/NameScene').then((mod) => ({
-      default: mod.NameScene,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="name-scene-placeholder">
-        <div className="name-scene-placeholder__bar" />
-        <div className="name-scene-placeholder__bar name-scene-placeholder__bar--short" />
-      </div>
-    ),
-  },
-);
 
 /**
  * Centered name display with 3D parallax tilt effect and scroll-based parallax
@@ -95,7 +78,7 @@ export function NameDisplay({ containerRef }: NameDisplayProps) {
               justifyContent: 'center',
             }}
           >
-            <NameSceneContent />
+            <NameScene />
           </div>
         </Tooltip>
         <h2 className="landing-section__headline">

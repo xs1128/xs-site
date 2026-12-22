@@ -21,7 +21,9 @@ export function useBreakpoint(
   );
 
   const getSnapshot = () => window.matchMedia(query).matches;
-  const getServerSnapshot = () => false;
+  // Desktop: blog.css hides the sidebar on phones, but nothing can hold its
+  // space if the server leaves it out.
+  const getServerSnapshot = () => true;
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
