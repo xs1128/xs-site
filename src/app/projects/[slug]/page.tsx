@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { projects, works } from '@/lib/projects';
 import { shareMetadata } from '@/lib/share-metadata';
 import { ContactCallout } from '@/components/projects/ContactCallout';
+import { DesignConcepts } from '@/components/projects/DesignConcepts';
 import { ProjectBanner } from '@/components/projects/ProjectBanner';
 import { ProjectPanel } from '@/components/projects/ProjectPanel';
 import { WorkDetails, WorkLinks } from '@/components/projects/WorkDetails';
@@ -58,7 +59,7 @@ export default async function ProjectPage({
     <main className={styles.page}>
       <ProjectScroll />
       <ProjectNavigation
-        backToGallery
+        current={slug}
         appearance={caseStudy ? 'dark' : 'paper'}
       />
       <ProjectTabs current={slug} />
@@ -66,13 +67,13 @@ export default async function ProjectPage({
         {caseStudy ? (
           <WorkDetails work={project} caseStudy={caseStudy} />
         ) : (
-          <header className="projects-showcase">
-            <h1 className="projects-detail__title">
-              {project.title}
-              <span>.</span>
-            </h1>
-            <WorkLinks work={project} />
-          </header>
+          <>
+            <header className="projects-showcase">
+              <h1 className="projects-detail__title">{project.title}</h1>
+              <WorkLinks work={project} />
+            </header>
+            <DesignConcepts />
+          </>
         )}
         {story && (
           <div className="projects-detail__story">

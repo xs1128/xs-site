@@ -20,7 +20,29 @@ async function expectStill(page: Page) {
     .toBe(true);
 }
 
-test('The list opens each project on its own page, and the way back lands on the work', async ({
+// Panels pass sideways, so ask what is really in the middle of the screen.
+async function expectOnTop(page: Page, name: string) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .elementFromPoint(innerWidth / 2, innerHeight / 2)
+            ?.closest('a')
+            ?.getAttribute('aria-label') ?? null,
+      ),
+    )
+    .toBe(name);
+}
+
+async function showPanel(page: Page, slug: string, name: string) {
+  await page
+    .locator(`#work-${slug}`)
+    .evaluate((mark) => mark.scrollIntoView({ behavior: 'instant' }));
+  await expectOnTop(page, name);
+}
+
+test('Each panel opens its own page, and the way back lands on that panel', async ({
   page,
 }) => {
   let statusRequests = 0;
@@ -47,14 +69,13 @@ test('The list opens each project on its own page, and the way back lands on the
   await page.screenshot({
     path: `/tmp/projects-gallery-${page.viewportSize()!.width}.png`,
   });
-  const heading = page.getByRole('heading', { name: 'Selected work' });
   for (const [name, slug] of [
     ['Explore Homelab', 'homelab'],
     ['Explore NTHU Confession', 'nthu-confession'],
     ['Explore Portfolio & Blog', 'portfolio'],
   ]) {
     const cover = page.getByRole('link', { name, exact: true });
-    await cover.scrollIntoViewIfNeeded();
+    await showPanel(page, slug, name);
     await expect(cover.locator('img')).toHaveJSProperty('complete', true);
     const from = await page.evaluate(() => scrollY);
     await cover.click();
@@ -66,8 +87,8 @@ test('The list opens each project on its own page, and the way back lands on the
     await page.goForward();
     await expect(page).toHaveURL(`/projects/${slug}`);
     await page.getByRole('link', { name: 'All projects', exact: true }).click();
-    await expect(page).toHaveURL('/projects#selected-work');
-    await expect(heading).toBeInViewport();
+    await expect(page).toHaveURL(`/projects#work-${slug}`);
+    await expectOnTop(page, name);
     await page.goto('/projects');
   }
 });
@@ -79,7 +100,7 @@ test('Only the chosen picture grows into its page, unless motion is reduced', as
     await page.emulateMedia({ reducedMotion });
     await page.goto('/projects');
     const cover = page.getByRole('link', { name: 'Explore NTHU Confession' });
-    await cover.scrollIntoViewIfNeeded();
+    await showPanel(page, 'nthu-confession', 'Explore NTHU Confession');
     await expect(cover.locator('img')).toHaveJSProperty('complete', true);
     await page.evaluate(() => {
       const moved = new Set<string>();
@@ -145,18 +166,22 @@ test('Explore scrolls smoothly to the gallery and respects reduced motion', asyn
         ),
       );
     const samples = page.evaluate(
-      () =>
+      (target) =>
         new Promise<number[]>((resolve) => {
           const positions: number[] = [];
           const started = performance.now();
+          // A busy machine can take a while to click, so wait for the arrival.
           const sample = () => {
             positions.push(scrollY);
-            if (performance.now() - started < 1000)
+            const passed = performance.now() - started;
+            const there = Math.abs(scrollY - target) <= 1;
+            if (passed < 1000 || (!there && passed < 8000))
               requestAnimationFrame(sample);
             else resolve(positions);
           };
           requestAnimationFrame(sample);
         }),
+      target,
     );
     const explore = page.getByRole('link', { name: 'Explore the work' });
     if (isMobile) await explore.tap();
@@ -175,48 +200,156 @@ test('Explore scrolls smoothly to the gallery and respects reduced motion', asyn
   }
 });
 
-test('The list shows the picture of the project in hand and stays flat', async ({
+test('Every project fills the screen, one key or one click away', async ({
+  page,
+}) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/projects');
+    const link = (title: string) =>
+      page.getByRole('link', { name: `Explore ${title}`, exact: true });
+    await expect(link('NTHU Confession')).toHaveAccessibleDescription(
+      'Anonymous stories from NTHU students. 2,340 followers',
+    );
+    await page.getByRole('link', { name: 'Explore the work' }).focus();
+    const titles = ['Homelab', 'NTHU Confession', 'Portfolio & Blog'];
+    for (const title of titles) {
+      await page.keyboard.press('Tab');
+      await expect(link(title)).toBeFocused();
+      await expectOnTop(page, `Explore ${title}`);
+      const box = (await link(title).boundingBox())!;
+      const { width, height } = page.viewportSize()!;
+      expect(box.width).toBe(width);
+      expect(box.height).toBeGreaterThanOrEqual(height);
+    }
+    await page.keyboard.press('Shift+Tab');
+    await expectOnTop(page, 'Explore NTHU Confession');
+    for (const [from, to] of [
+      ['NTHU Confession', 'Homelab'],
+      ['Homelab', 'Portfolio & Blog'],
+    ]) {
+      await page
+        .locator('.projects-panel', { has: link(from) })
+        .locator('button', { hasText: to })
+        .click();
+      await expectOnTop(page, `Explore ${to}`);
+    }
+    await expect(link('Portfolio & Blog')).toHaveCSS('transform', 'none');
+  }
+});
+
+test('Scrolling down moves the projects sideways, then carries on down', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/projects');
+  // In screens: how far down the scroll is from the first project.
+  const at = (screens: number) =>
+    page.evaluate(async (screens) => {
+      const reel = document.querySelector('.projects-reel')!;
+      const start = reel.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: start + screens * innerHeight, behavior: 'instant' });
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      const round = (value: number) => Math.round(value * 100) / 100 + 0;
+      return [...document.querySelectorAll('.projects-panel')].map((panel) => {
+        const box = panel.getBoundingClientRect();
+        const names = panel
+          .querySelector('.projects-panel__index')!
+          .getBoundingClientRect();
+        return {
+          across: round(box.left / innerWidth),
+          down: round(box.top / innerHeight),
+          names: round(names.left / innerWidth),
+        };
+      });
+    }, screens);
+  const across = (panels: { across: number }[]) => panels.map((p) => p.across);
+  expect(across(await at(0))).toEqual([0, 1, 2]);
+  const between = await at(0.5);
+  expect(across(between)).toEqual([-0.5, 0.5, 1.5]);
+  // Pinned, with the names in place.
+  for (const { down, names } of between) {
+    expect(down).toBe(0);
+    expect(names).toBe(0);
+  }
+  expect(across(await at(1))).toEqual([-1, 0, 1]);
+  expect(across(await at(2))).toEqual([-2, -1, 0]);
+  const after = await at(2.5);
+  expect(across(after)).toEqual([-2, -1, 0]);
+  expect(after[2].down).toBe(-0.5);
+
+  // Without motion, the panels are a plain column.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const column = await at(1);
+  expect(across(column)).toEqual([0, 0, 0]);
+  expect(column.map(({ down }) => down)).toEqual([-1, 0, 1]);
+});
+
+test('The design scenes play on scroll and stand finished without motion', async ({
+  page,
+}) => {
+  const moved = () =>
+    page.getByLabel('Design concepts').evaluate(
+      (section) =>
+        [...section.querySelectorAll('span')].filter((part) => {
+          const { transform } = getComputedStyle(part);
+          return !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(transform);
+        }).length,
+    );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/projects/portfolio');
+  for (const name of [/^Warm/, /^Big words/, /^Calm/])
+    await expect(page.getByRole('heading', { name })).toHaveCount(1);
+  expect(await moved()).toBeGreaterThan(0);
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
+  await expect.poll(moved).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/projects/portfolio');
+  expect(await moved()).toBe(0);
+});
+
+test('A case study shows on its first screen that more follows', async ({
   page,
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/projects');
-  const link = (title: string) =>
-    page.getByRole('link', { name: `Explore ${title}`, exact: true });
-  const confession = link('NTHU Confession');
-  await confession.scrollIntoViewIfNeeded();
-  await expect(confession).toHaveAccessibleDescription(
-    'Anonymous stories from NTHU students. 2,340 followers',
-  );
-  const shown = () =>
-    page
-      .locator('.projects-index .projects-art')
-      .evaluateAll((all) =>
-        all
-          .filter((art) => getComputedStyle(art).opacity === '1')
-          .map((art) => (art as HTMLElement).dataset.work),
-      );
-  if (isMobile) {
-    // Every row carries its own picture.
-    expect(await shown()).toHaveLength(3);
-    await confession.tap();
-    await expect(page).toHaveURL('/projects/nthu-confession');
-    return;
+  for (const [slug, title] of [
+    ['homelab', 'Homelab'],
+    ['nthu-confession', 'NTHU Confession'],
+  ]) {
+    await page.goto(`/projects/${slug}`);
+    const more = page.getByRole('link', { name: `More about ${title}` });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    // It moves for a moment, then rests.
+    expect(
+      await more
+        .locator('svg')
+        .evaluate(
+          (arrow) =>
+            arrow.getAnimations()[0].effect!.getComputedTiming().activeDuration,
+        ),
+    ).toBeLessThan(5000);
+    if (!isMobile) {
+      const { width } = page.viewportSize()!;
+      await page.setViewportSize({ width, height: 740 });
+      await expect(page.locator('.projects-work__case')).toBeInViewport();
+    }
+    await more.click();
+    await expect
+      .poll(() =>
+        page
+          .locator('#details')
+          .evaluate((details) =>
+            Math.abs(Math.round(details.getBoundingClientRect().top)),
+          ),
+      )
+      .toBe(0);
   }
-  await expect.poll(shown).toEqual(['homelab']);
-  await confession.locator('.projects-index__title').hover();
-  await expect.poll(shown).toEqual(['nthu-confession']);
-  await expect(confession).toHaveCSS('transform', 'none');
-  await link('Portfolio & Blog').focus();
-  await expect.poll(shown).toEqual(['portfolio']);
-  // The picture is part of its link, and the list reopens on it.
-  await confession.focus();
-  await expect.poll(shown).toEqual(['nthu-confession']);
-  await confession.locator('.projects-art').click();
-  await expect(page).toHaveURL('/projects/nthu-confession');
-  await page.getByRole('link', { name: 'All projects', exact: true }).click();
-  await expect(page).toHaveURL('/projects#selected-work');
-  await expect.poll(shown).toEqual(['nthu-confession']);
 });
 
 test('Tabs stay pinned on project pages and switch between projects', async ({
@@ -236,12 +369,13 @@ test('Tabs stay pinned on project pages and switch between projects', async ({
     await expect(tab).toBeInViewport({ ratio: 1 });
     await tab.click();
     await expect(page).toHaveURL(`/projects/${slug}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      `${title}.`,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(tab).toHaveAttribute('aria-current', 'page');
     await expect(tabs.locator('[aria-current]')).toHaveCount(1);
+    // At the very top the menu bar lies over them, and must not catch clicks.
+    for (const link of await tabs.getByRole('link').all())
+      await link.click({ trial: true });
     await expect(menu).toHaveAttribute(
       'data-tone',
       slug === 'portfolio' ? 'light' : 'dark',
@@ -260,8 +394,15 @@ test('Case studies explain the work, the showcase stays short, and all fit narro
   ]) {
     await page.goto(`/projects/${slug}`);
     await expect(
-      page.getByRole('heading', { level: 1, name: `${title}.` }),
+      page.getByRole('heading', { level: 1, name: title, exact: true }),
     ).toBeVisible();
+    const tops = await page
+      .locator('.projects-work__links > a')
+      .evaluateAll((links: HTMLElement[]) =>
+        links.map((link) => link.offsetTop),
+      );
+    expect(tops).toHaveLength(2);
+    expect(tops[0]).toBe(tops[1]);
     for (const name of ['Problem', 'What I did', 'Result'])
       await expect(
         page.getByRole('heading', { level: 2, name, exact: true }),
@@ -357,33 +498,45 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
         ),
       }));
     expect(resolution.actual).toBeGreaterThanOrEqual(resolution.expected);
-    const rows = await page
-      .locator('.projects-index__link')
-      .evaluateAll((links) =>
-        links.map((link) => {
-          const box = (element: Element) => {
-            const { left, right, top, bottom } =
-              element.getBoundingClientRect();
-            return { left, right, top, bottom };
-          };
+    const panels = await page.locator('.projects-panel').evaluateAll((all) =>
+      all.map((panel) => {
+        const { left, top } = panel.getBoundingClientRect();
+        const box = (part: string) => {
+          const element = panel.querySelector(`.projects-${part}`)!;
+          const outer = element.getBoundingClientRect();
+          // Across, the words themselves: a wrapped title leaves its box wider.
+          const words = document.createRange();
+          words.selectNodeContents(element);
+          const inner = part === 'art' ? outer : words.getBoundingClientRect();
           return {
-            row: box(link),
-            title: box(link.querySelector('.projects-index__title')!),
-            art: box(link.querySelector('.projects-art')!),
+            left: inner.left - left,
+            right: inner.right - left,
+            top: outer.top - top,
+            bottom: outer.bottom - top,
           };
-        }),
-      );
-    expect(rows).toHaveLength(3);
-    // All three fit in one view, except on the smallest phones.
-    if (viewport.height > 600)
-      expect(rows[2].row.bottom - rows[0].row.top).toBeLessThan(
-        viewport.height,
-      );
-    for (const [index, { row, title, art }] of rows.entries()) {
-      if (index) expect(row.top).toBeGreaterThan(rows[index - 1].row.top);
-      if (viewport.width <= 640) expect(art.right).toBeLessThan(title.left);
-      else expect(art.left).toBeGreaterThan(title.right);
+        };
+        return {
+          title: box('panel__title'),
+          copy: box('panel__copy'),
+          action: box('panel__action'),
+          index: box('panel__index'),
+          art: box('art'),
+        };
+      }),
+    );
+    expect(panels).toHaveLength(3);
+    for (const { title, copy, action, index } of panels) {
+      // Clear of the menu button, and of each other.
+      expect(title.top).toBeGreaterThan(60);
+      expect(title.right).toBeLessThanOrEqual(viewport.width);
+      expect(copy.top).toBeGreaterThan(title.bottom);
+      expect(copy.right).toBeLessThanOrEqual(viewport.width);
+      expect(action.top).toBeGreaterThan(copy.bottom);
+      expect(index.top).toBeGreaterThan(action.bottom);
+      expect(index.bottom).toBeLessThanOrEqual(Math.max(480, viewport.height));
     }
+    const [, { art, title }] = panels;
+    expect(art.left > title.right || art.bottom < title.top).toBe(true);
     if (viewport.width <= 640) {
       const title = await page.getByRole('heading', { level: 1 }).boundingBox();
       const mark = await page

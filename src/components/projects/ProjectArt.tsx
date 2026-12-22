@@ -4,14 +4,15 @@ import { useState, ViewTransition } from 'react';
 import Image from 'next/image';
 import type { Work } from '@/lib/projects';
 
-// Every crop is close to a square, or wider. Wide art is drawn past its box, so
-// size it from the height. All crops share one value: the browser then reuses
-// the file, and a picture can grow into a page's hero without a blank frame.
+// Panels can be a full screen tall, so art is sized from the height too. All
+// crops share one value: the browser then reuses the file, and a picture can grow
+// into a page's hero without a blank frame.
 function artSizes({ width, height }: Work['cover']) {
-  const ratio = width / height;
-  const phone = Math.round(100 * Math.max(1, ratio));
-  const fluid = Math.round(50 * Math.max(1, ratio));
-  return `(max-width: 640px) ${phone}vw, (min-width: 1760px) ${fluid * 16}px, ${fluid}vw`;
+  const tall = `${Math.round((100 * width) / height)}svh`;
+  const full = `max(100vw, ${tall})`;
+  return width > height * 1.2
+    ? full
+    : `(max-width: 640px) ${full}, max(50vw, ${tall})`;
 }
 
 export interface ProjectArtProps {

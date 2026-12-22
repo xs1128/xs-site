@@ -1,20 +1,22 @@
+import type { LogoName } from './logos';
+
 export interface CaseStudy {
-  category: string;
   problem: string;
   highlights: readonly string[];
-  // The headline also shows in the project list.
+  // The headline also shows on the gallery panel.
   result: { headline: string; body: string };
-  stack: readonly string[];
+  // Shown as logos.
+  stack: readonly LogoName[];
 }
 
 export interface Work {
   slug: string;
   title: string;
-  // One line for the project list.
+  // One line for the gallery panel.
   tagline: string;
   description: string;
-  // Client-style work only. Without one, the project is a showcase: a smaller
-  // row in the list, and a page that opens on its drawing.
+  // Client-style work only. Without one, the project is a showcase: few
+  // words, and a page that opens on its drawing.
   caseStudy?: CaseStudy;
   repositoryUrl?: string;
   liveUrl: string;
@@ -22,6 +24,8 @@ export interface Work {
   // Instagram handle.
   instagram?: string;
   cover: { src: string; alt: string; width: number; height: number };
+  // The gallery panel's background.
+  tone: 'dark' | 'light';
 }
 
 export interface Project extends Work {
@@ -50,7 +54,6 @@ export const projects: readonly Project[] = [
     description:
       'A Mac mini at home that runs my own apps: photos, documents, and developer tools.',
     caseStudy: {
-      category: 'Infrastructure & automation',
       problem:
         'I wanted to own my photos and files instead of relying on other platforms. My laptop ran hot when I tried to host everything on it.',
       highlights: [
@@ -72,6 +75,7 @@ export const projects: readonly Project[] = [
       width: 1672,
       height: 941,
     },
+    tone: 'dark',
     chapter: {
       slug: 'access',
       title: 'At home.',
@@ -103,6 +107,7 @@ export const projects: readonly Project[] = [
       width: 1024,
       height: 1536,
     },
+    tone: 'dark',
     chapter: {
       slug: 'layers',
       title: 'One site.',
@@ -138,11 +143,10 @@ export const works: readonly Work[] = [
     description:
       'An Instagram page where NTHU students share stories, thoughts, and confessions anonymously.',
     caseStudy: {
-      category: 'Interface design & full-stack development',
       problem:
         'Students needed a calm place to share something personal without showing who they are.',
       highlights: [
-        'Built the anonymous form that feeds the page, in English and Chinese.',
+        'Built the anonymous form that feeds the page, in English and Mandarin.',
         'Built a separate interface to review submissions.',
         'Every submission is reviewed before it is published.',
       ],
@@ -161,6 +165,7 @@ export const works: readonly Work[] = [
       width: 964,
       height: 952,
     },
+    tone: 'light',
   },
   site,
 ];

@@ -10,10 +10,12 @@
   font-family: var(--font-display);
 }
 .projects-detail__hero {
+  position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  height: clamp(480px, 78svh, 720px);
+  /* Short enough for the case study to start on the first screen. */
+  height: clamp(440px, 70svh, 720px);
   background: var(--color-about-bg);
   color: var(--color-text-on-dark);
 }
@@ -28,6 +30,38 @@
     color-mix(in srgb, var(--color-about-bg) 85%, transparent),
     transparent 30%
   );
+}
+/* The torn sticker: shown whole, clear of the nav. */
+.projects-detail__hero .projects-art[data-work='nthu-confession']::after {
+  background: none;
+}
+.projects-detail__hero
+  .projects-art[data-work='nthu-confession']
+  .projects-art__image {
+  padding: 80px 24px 28px;
+  object-fit: contain;
+  object-position: center;
+}
+/* Sits on the hero's lower edge and points at what follows. */
+.projects-detail__more {
+  position: absolute;
+  z-index: 1;
+  bottom: -36px;
+  left: calc(50% - 36px);
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border: 6px solid var(--color-landing-bg);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-text-on-dark);
+  transition: background-color 180ms ease;
+}
+.projects-detail__more svg {
+  /* Three times, then it rests: under the 5 seconds WCAG 2.2.2 allows. */
+  animation: projects-more 1.4s var(--ease-in-out-soft) 700ms 3;
 }
 .projects-detail__intro {
   align-self: end;
@@ -57,9 +91,6 @@
   letter-spacing: -0.035em;
   line-height: 1;
 }
-.projects-detail__title > span {
-  color: var(--color-accent);
-}
 
 .projects-nav {
   position: absolute;
@@ -72,6 +103,11 @@
   justify-content: space-between;
   color: var(--color-text-on-light);
   font-family: var(--font-display);
+  /* The bar's empty middle lies over the tabs: let clicks through. */
+  pointer-events: none;
+}
+.projects-nav :is(a, button) {
+  pointer-events: auto;
 }
 .projects-nav[data-appearance='dark'] {
   color: var(--color-text-on-dark);
@@ -233,10 +269,10 @@
 }
 
 .projects-collection {
-  padding: 56px var(--project-edge) 80px;
+  padding: 56px 0 80px;
 }
 .projects-collection__heading {
-  margin: 0 0 28px;
+  padding: 0 var(--project-edge) 28px;
 }
 .projects-collection__heading h2 {
   font-size: clamp(36px, 4.4vw, 64px);
@@ -247,90 +283,163 @@
 .projects-collection__heading h2 > span {
   color: var(--color-accent);
 }
-/* Names left, one shared picture right. The rows stay unpositioned, so each
-   picture is placed against the whole list. */
-.projects-index {
+/* One screen per project, edge to edge. Past 1920px the art would blur, so the
+   sides stay clear. */
+.projects-reel {
+  --panel: max(100svh, 480px);
+  --side: max(0px, (100vw - 1920px) / 2);
+  /* What a phone's browser bars hide while they show. */
+  --bars: 0px;
+  position: relative;
+  clip-path: inset(0 var(--side));
+}
+/* How far down each panel's turn starts: the target for links, and the panel's
+   own motion. */
+.projects-reel__mark {
+  position: absolute;
+  top: calc(var(--at) * var(--panel));
+  left: 0;
+  width: 1px;
+  height: var(--panel);
+  pointer-events: none;
+}
+.projects-panel {
   position: relative;
   isolation: isolate;
+  height: calc(var(--panel) + var(--bars));
+  overflow: hidden;
+  background: var(--color-about-bg);
+  color: var(--color-text-on-dark);
+}
+.projects-panel[data-tone='light'] {
+  background: var(--color-terracotta);
+  color: var(--color-text-on-light);
+}
+.projects-panel h3 {
+  height: 100%;
+  font-weight: 400;
+}
+.projects-panel__link {
   display: flex;
   flex-direction: column;
-  min-height: clamp(420px, 60svh, 620px);
-}
-.projects-index__row {
-  display: flex;
-  flex: 5;
-  width: calc(50% - 28px);
-  border-top: 1px solid
-    color-mix(in srgb, var(--color-text-on-light) 35%, transparent);
-  font-weight: 400;
-  transition: border-color 200ms ease;
-}
-.projects-index__row[data-showcase='true'] {
-  flex: 3;
-}
-.projects-index__row:last-child {
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--color-text-on-light) 35%, transparent);
-}
-.projects-index__link {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
-  align-items: center;
-  gap: 8px 20px;
-  padding: 20px 0;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: 100%;
+  padding: 88px var(--project-edge) calc(128px + var(--bars));
   color: inherit;
   text-decoration: none;
 }
-.projects-index__title {
-  font-size: clamp(30px, 4vw, 60px);
+.projects-panel__title {
+  max-width: 7em;
+  margin-left: -0.035em;
+  font-size: clamp(52px, min(8.4vw, 17svh), 156px);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 0.98;
   letter-spacing: -0.035em;
 }
-.projects-index__row[data-showcase='true'] .projects-index__title {
-  font-size: var(--text-title);
+.projects-panel__copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 24px;
+  font-size: var(--text-lead);
+  line-height: 1.35;
 }
-.projects-index__title > span,
-.projects-banner__title > span {
-  color: var(--color-accent);
+.projects-panel__result {
+  font-weight: 700;
 }
-.projects-index__tagline {
-  grid-column: 1;
+.projects-panel__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
   font-size: var(--text-body);
-  line-height: 1.4;
 }
-.projects-index__result {
-  grid-column: 1;
-  color: var(--color-accent-on-light);
-  font-size: var(--text-body);
-  font-weight: 500;
-}
-.projects-index__arrow {
-  grid-area: 1 / 2;
+.projects-panel__arrow {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
   transition:
     color 180ms ease,
+    background-color 180ms ease,
     transform 180ms var(--ease-out-quart);
 }
-.projects-index .projects-art {
-  left: calc(50% + 28px);
-  opacity: 0;
+.projects-panel__link:active .projects-panel__arrow {
+  transform: scale(0.95);
+}
+.projects-panel__link:focus-visible {
+  outline-offset: -8px;
+  outline-width: 3px;
+  outline-color: currentColor;
+}
+.projects-panel__index {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: calc(24px + var(--bars));
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 var(--project-edge);
   pointer-events: none;
-  transition: opacity 240ms ease;
 }
-.projects-index__row[data-active='true'] .projects-art {
-  opacity: 1;
+.projects-panel__index button {
   pointer-events: auto;
+  display: flex;
+  min-height: 52px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease;
 }
-@media (min-width: 641px) {
-  .projects-index__row[data-active='true'] {
-    border-top-color: var(--color-accent);
-  }
-  .projects-index__row[data-active='true'] .projects-index__arrow {
-    color: var(--color-accent-on-light);
-    transform: translateX(6px);
-  }
+.projects-panel__index button[data-current='true'] {
+  border-top-color: currentColor;
+  font-weight: 700;
+}
+/* Keeps the words readable, and the menu button in the corner. */
+.projects-panel[data-tone='dark'] .projects-art::after {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-about-bg) 60%, transparent),
+      transparent 20%
+    ),
+    linear-gradient(
+      20deg,
+      color-mix(in srgb, var(--color-about-bg) 94%, transparent) 12%,
+      transparent 68%
+    );
+}
+/* A torn sticker: shown whole. */
+.projects-panel[data-work='nthu-confession'] .projects-art {
+  inset: auto var(--project-edge) auto auto;
+  top: calc(50% - 32px);
+  width: min(44vw, 100svh - 176px);
+  aspect-ratio: 964 / 952;
+  translate: 0 -50%;
+  overflow: visible;
+  background: none;
+}
+/* Tall art, faded into the charcoal. */
+.projects-panel[data-work='portfolio'] .projects-art {
+  left: auto;
+  right: var(--project-edge);
+  width: calc(var(--panel) * 2 / 3);
+  mask-image: linear-gradient(90deg, transparent, #000 34% 80%, transparent);
+}
+.projects-panel[data-work='portfolio'] .projects-art::after {
+  background: linear-gradient(0deg, var(--color-about-bg), transparent 30%);
 }
 .projects-art {
   position: absolute;
@@ -419,19 +528,28 @@
 }
 
 .projects-work {
-  padding: clamp(40px, 5vw, 72px) var(--project-edge) clamp(56px, 7vw, 96px);
+  padding: 52px var(--project-edge) clamp(56px, 7vw, 96px);
 }
 .projects-work__facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px clamp(24px, 3.5vw, 56px);
-  margin-bottom: clamp(48px, 6vw, 88px);
-  font-size: var(--text-body);
-  line-height: 1.5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px 48px;
+  margin-bottom: 44px;
 }
-.projects-work__facts dt {
-  margin-bottom: 4px;
-  color: var(--color-accent-on-light);
+.projects-work__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px clamp(14px, 3vw, 44px);
+  list-style: none;
+}
+.projects-work__tools li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: var(--text-caption);
+  line-height: 1.2;
 }
 .projects-work__case {
   display: grid;
@@ -467,11 +585,21 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0 32px;
+  gap: 12px;
 }
-/* Lines the first link up with the text beside it. */
-.projects-work__facts .projects-work__links {
-  margin-top: -11px;
+.projects-work__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: 2px solid
+    color-mix(in srgb, var(--color-text-on-light) 65%, transparent);
+  border-radius: 50%;
+  color: inherit;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
 }
 .projects-button {
   display: inline-flex;
@@ -521,20 +649,6 @@
 }
 .projects-contact .projects-button {
   margin-top: 8px;
-}
-.projects-text-link {
-  display: inline-flex;
-  overflow-wrap: anywhere;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  color: inherit;
-  font-size: var(--text-body);
-  text-decoration: none;
-}
-.projects-text-link svg {
-  flex-shrink: 0;
-  transition: transform 180ms var(--ease-out-quart);
 }
 
 .projects-outro {
@@ -647,6 +761,55 @@
   background: var(--color-landing-bg);
   color: var(--color-text-on-light);
 }
+/* Upright phones and tablets: picture on top, words below. */
+@media (max-width: 960px) and (orientation: portrait) {
+  .projects-panel__link {
+    padding-bottom: calc(116px + var(--bars));
+  }
+  .projects-panel__title {
+    font-size: min(15vw, 11svh);
+  }
+  .projects-panel__copy,
+  .projects-panel__action {
+    margin-top: 16px;
+  }
+  .projects-panel__index {
+    bottom: calc(12px + var(--bars));
+  }
+  .projects-panel__index button {
+    font-size: var(--text-caption);
+  }
+  .projects-panel .projects-art,
+  .projects-panel[data-work='portfolio'] .projects-art {
+    right: 0;
+    bottom: 34%;
+    width: 100%;
+    mask-image: none;
+  }
+  .projects-panel[data-tone='dark'] .projects-art::after {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-about-bg) 70%, transparent),
+        transparent 24%
+      ),
+      linear-gradient(0deg, var(--color-about-bg), transparent 40%);
+  }
+  .projects-panel[data-work='homelab'] .projects-art__image {
+    object-position: 78% center;
+  }
+  .projects-panel[data-work='portfolio'] .projects-art__image {
+    object-position: center 10%;
+  }
+  .projects-panel[data-work='nthu-confession'] .projects-art {
+    top: 76px;
+    right: 50%;
+    bottom: auto;
+    /* What is left above two lines of title and the rest of the words. */
+    width: min(84vw, 100svh - 384px - 2 * min(15vw, 11svh));
+    translate: 50% 0;
+  }
+}
 @media (max-width: 960px) {
   .projects-tabs {
     top: auto;
@@ -668,8 +831,16 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .projects-banner:hover .projects-art__image {
+  .projects-banner:hover .projects-art__image,
+  .projects-panel__link:hover .projects-art__image {
     transform: scale(1.03);
+  }
+  .projects-panel__link:hover .projects-panel__arrow {
+    background: var(--color-landing-bg);
+    color: var(--color-text-on-light);
+  }
+  .projects-panel__index button:hover {
+    border-top-color: currentColor;
   }
   .projects-banner:hover .projects-banner__action svg {
     transform: translateX(6px);
@@ -677,11 +848,15 @@
   .projects-tabs a:not([aria-current]):hover {
     background: var(--color-nav-panel);
   }
+  .projects-work__icon:hover {
+    background: var(--color-about-bg);
+    color: var(--color-text-on-dark);
+  }
+  .projects-detail__more:hover {
+    background: var(--color-accent-hover);
+  }
   .projects-button:hover {
     background: var(--color-nav-panel);
-  }
-  .projects-text-link:hover svg {
-    transform: translate(3px, -3px);
   }
   .projects-explore:hover .projects-explore__icon {
     background: var(--color-landing-bg);
@@ -690,6 +865,57 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Sideways only where a whole panel fits; otherwise the panels are a column. */
+  @media (min-height: 480px) {
+    .projects-reel {
+      --bars: calc(100lvh - 100svh);
+      height: calc(var(--panel) * var(--count) + var(--bars));
+      view-timeline-name: --reel;
+    }
+    .projects-reel__stage {
+      position: sticky;
+      top: 0;
+      /* Not hidden: that could still be scrolled sideways by the browser. */
+      overflow: clip;
+    }
+    .projects-reel__track {
+      display: flex;
+    }
+    .projects-panel {
+      flex: 0 0 100%;
+    }
+    @supports not (animation-timeline: view()) {
+      .projects-reel__track {
+        transform: translateX(calc(var(--turn, 0) * -100%));
+      }
+      .projects-panel__index {
+        transform: translateX(calc((var(--turn, 0) - var(--at)) * 100%));
+      }
+    }
+    @supports (animation-timeline: view()) {
+      /* Slows down at every project, so each one gets its moment. The names
+         move the other way, so they stay in place. */
+      .projects-reel__track,
+      .projects-panel__index {
+        animation: projects-reel-turn ease-in-out both;
+        animation-timeline: --reel;
+        animation-range: contain 0% contain
+          calc(var(--panel) * (var(--count) - 1));
+      }
+      .projects-panel__index {
+        animation-name: projects-reel-hold;
+      }
+      .projects-panel:not(:first-child) .projects-art__image {
+        animation-name: projects-art-pass;
+      }
+      /* Its edge would show against the charcoal. */
+      @media (max-width: 960px) and (orientation: portrait) {
+        .projects-panel[data-work='portfolio'] .projects-art__image {
+          animation-name: projects-art-arrive;
+        }
+      }
+    }
+  }
   .projects-hero__title {
     transition:
       opacity 800ms var(--ease-out-quart),
@@ -705,6 +931,62 @@
       animation-timeline: --projects-hero;
       animation-range: exit 0% exit 100%;
     }
+    /* The first picture opens up from the page's margins to the full width. */
+    .projects-reel {
+      animation: projects-reel-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    /* The picture settles as its panel arrives. */
+    .projects-panel .projects-art__image {
+      animation: projects-art-arrive linear both;
+      animation-timeline: var(--timeline);
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes projects-reel-open {
+  from {
+    clip-path: inset(0 var(--project-edge));
+  }
+}
+@keyframes projects-art-arrive {
+  from {
+    scale: 1.14;
+  }
+}
+@keyframes projects-art-pass {
+  from {
+    scale: 1.14;
+    translate: 14vw;
+  }
+}
+/* One stop per project: add stops here when a project is added. */
+@keyframes projects-reel-turn {
+  50% {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(-200%);
+  }
+}
+@keyframes projects-reel-hold {
+  from {
+    transform: translateX(calc(var(--at) * -100%));
+  }
+  50% {
+    transform: translateX(calc((1 - var(--at)) * 100%));
+  }
+  to {
+    transform: translateX(calc((2 - var(--at)) * 100%));
+  }
+}
+@keyframes projects-more {
+  45% {
+    transform: translateY(52px);
+  }
+  45.01% {
+    transform: translateY(-52px);
   }
 }
 @keyframes projects-title-exit {
@@ -713,6 +995,12 @@
   }
 }
 @media (max-width: 640px) {
+  .projects-work__links {
+    flex-wrap: nowrap;
+  }
+  .projects-work__links .projects-button {
+    padding-inline: 14px;
+  }
   .projects-nav {
     top: 16px;
   }
@@ -752,39 +1040,11 @@
     padding-bottom: 48px;
   }
   .projects-collection__heading {
-    margin: 0 0 20px;
+    padding-bottom: 20px;
   }
-  .projects-work__facts,
   .projects-work__case,
   .projects-outro {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .projects-index {
-    min-height: 0;
-  }
-  .projects-index__row {
-    width: 100%;
-  }
-  .projects-index__link {
-    position: relative;
-    isolation: isolate;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-    min-height: 128px;
-    padding: 16px 0 16px 112px;
-  }
-  .projects-index__title,
-  .projects-index__row[data-showcase='true'] .projects-index__title {
-    font-size: 26px;
-  }
-  .projects-index__arrow {
-    display: none;
-  }
-  .projects-index .projects-art {
-    inset: 16px auto auto 0;
-    width: 96px;
-    height: 96px;
-    opacity: 1;
   }
   .projects-tabs a {
     padding: 0 10px;
@@ -816,6 +1076,10 @@
   .projects-detail__hero .projects-art {
     order: 0;
     aspect-ratio: 1;
+  }
+  .projects-detail__more {
+    right: var(--project-edge);
+    left: auto;
   }
   .projects-detail__intro {
     padding: 28px var(--project-edge) 40px;
@@ -854,17 +1118,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .projects-index__link {
-    padding-left: 0;
-  }
-  .projects-index .projects-art {
-    display: none;
-  }
-  .projects-index__title,
-  .projects-index__row[data-showcase='true'] .projects-index__title {
-    font-size: clamp(16px, 11vw, 26px);
-    overflow-wrap: anywhere;
   }
   .projects-banner {
     aspect-ratio: auto;

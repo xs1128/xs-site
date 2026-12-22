@@ -5,18 +5,20 @@ import Link from 'next/link';
 import { ArrowLeft, Menu } from 'lucide-react';
 import { FullScreenNav } from '@/components/navigation/FullScreenNav';
 
-// Charcoal surfaces the pinned menu button can sit over.
-const DARK =
-  '.projects-hero, .projects-banner, .projects-detail__hero, .projects-sun__frame';
+// Coloured surfaces the pinned menu button can sit over: charcoal, unless they
+// carry a light tone.
+const SURFACES =
+  '.projects-hero, .projects-panel, .projects-banner, .projects-detail__hero, .projects-sun__frame';
 
 export interface ProjectNavigationProps {
   appearance?: 'paper' | 'dark';
-  backToGallery?: boolean;
+  // The project this page shows. Adds the way back to its panel.
+  current?: string;
 }
 
 export function ProjectNavigation({
   appearance = 'paper',
-  backToGallery = false,
+  current,
 }: ProjectNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -27,6 +29,7 @@ export function ProjectNavigation({
   useEffect(() => {
     const button = menu.current;
     if (!button) return;
+    const surfaces = document.querySelectorAll(SURFACES);
     const under = new Set<Element>();
     let observer: IntersectionObserver | null = null;
     const watch = () => {
@@ -40,13 +43,15 @@ export function ProjectNavigation({
           entries.forEach(({ target, isIntersecting }) =>
             isIntersecting ? under.add(target) : under.delete(target),
           );
-          setOnLight(under.size === 0);
+          // Pinned panels lie on top of each other: the last one shows.
+          const top = [...surfaces].findLast((el) => under.has(el));
+          setOnLight(!top || top.getAttribute('data-tone') === 'light');
         },
         {
           rootMargin: `${-y}px ${x + 1 - clientWidth}px ${y + 1 - clientHeight}px ${-x}px`,
         },
       );
-      document.querySelectorAll(DARK).forEach((el) => observer?.observe(el));
+      surfaces.forEach((el) => observer?.observe(el));
     };
     watch();
     addEventListener('resize', watch);
@@ -64,8 +69,11 @@ export function ProjectNavigation({
         aria-label="Projects navigation"
       >
         {/* The gallery needs no way back: the menu links to the site. */}
-        {backToGallery && (
-          <Link href="/projects#selected-work" className="projects-nav__home">
+        {current && (
+          <Link
+            href={`/projects#work-${current}`}
+            className="projects-nav__home"
+          >
             <ArrowLeft size={20} aria-hidden="true" />
             <span className="projects-nav__label hover-underline">
               All projects

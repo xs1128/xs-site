@@ -3,7 +3,7 @@ import Footer from '@/components/blog/ui/Footer';
 import { ContactCallout } from './ContactCallout';
 import { SandGarden } from './SandGarden';
 import { SunField } from './SunField';
-import { WorkIndex } from './WorkIndex';
+import { WorkReel } from './WorkReel';
 
 export function ProjectsGallery() {
   return (
@@ -35,7 +35,7 @@ export function ProjectsGallery() {
             <span aria-hidden="true">.</span>
           </h2>
         </div>
-        <WorkIndex />
+        <WorkReel />
       </section>
 
       <div className="projects-outro">

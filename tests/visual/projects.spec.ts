@@ -24,10 +24,9 @@ test('Projects panel', async ({ page }, testInfo) => {
   await expect(
     page.getByRole('heading', { name: /^Homelab\.?$/, level: 2 }),
   ).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'View source' })).toHaveAttribute(
-    'href',
-    'https://github.com/xs1128/xs-homelab',
-  );
+  await expect(
+    page.getByRole('link', { name: /source on GitHub/ }),
+  ).toHaveAttribute('href', 'https://github.com/xs1128/xs-homelab');
   await expect(page.getByRole('img').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect
@@ -133,7 +132,7 @@ test('Wheel input moves continuously and smoothing cleans up on navigation', asy
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('html')).toHaveClass(/lenis/);
   await page.getByRole('link', { name: 'All projects', exact: true }).click();
-  await expect(page).toHaveURL('/projects#selected-work');
+  await expect(page).toHaveURL(/\/projects#work-/);
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
   await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await page.getByRole('link', { name: 'SITE', exact: true }).click();

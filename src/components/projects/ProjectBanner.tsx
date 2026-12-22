@@ -21,10 +21,7 @@ export function ProjectBanner({ project }: ProjectBannerProps) {
         travels={project.caseStudy !== undefined}
       />
       <span className="projects-banner__copy">
-        <span className="projects-banner__title">
-          {project.title}
-          <span>.</span>
-        </span>
+        <span className="projects-banner__title">{project.title}</span>
         <span className="projects-banner__tagline">{project.tagline}</span>
         <span className="projects-banner__action">
           Next project
