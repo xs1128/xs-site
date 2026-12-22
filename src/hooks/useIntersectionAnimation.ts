@@ -27,7 +27,6 @@ export function useIntersectionAnimation(
     ) {
       // Fires once and cannot cascade. Initial state instead would break
       // hydration, since the server has no window.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsVisible(true);
       return;
     }
