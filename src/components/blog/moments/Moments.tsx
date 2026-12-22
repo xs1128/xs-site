@@ -139,6 +139,8 @@ export function MomentsButton() {
   const open = () => {
     setIsOpen(true);
     sheetRef.current?.showModal();
+    // Or the browser picks the close button and draws a ring on it.
+    sheetRef.current?.focus();
   };
   const close = () => sheetRef.current?.close();
 
@@ -155,6 +157,7 @@ export function MomentsButton() {
       </button>
       <dialog
         ref={sheetRef}
+        tabIndex={-1}
         className={styles.sheet}
         aria-label="Random moment"
         onClose={(event) => {

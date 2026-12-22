@@ -67,7 +67,7 @@ test.describe('Blog', () => {
   // remain in the visual comparison; the canvas gets a separate smoke assertion.
   test.use({ ignoreSelectors: ['canvas'] });
 
-  test('Random moment pile', async ({ page }) => {
+  test('Random moment pile', async ({ page, isMobile }) => {
     await mockBlogContent(page);
     await page.route('**/rest/v1/pictures*', (route) =>
       route.fulfill({
@@ -82,6 +82,11 @@ test.describe('Blog', () => {
     await page
       .getByRole('button', { name: /^(Open random moment|Moments)$/ })
       .click();
+
+    if (isMobile)
+      await expect(
+        page.getByRole('dialog', { name: 'Random moment' }),
+      ).toBeFocused();
 
     const photo = page.locator('[data-depth="0"] button');
     const first = await photo.getAttribute('aria-label');
@@ -101,7 +106,7 @@ test.describe('Blog', () => {
     // Escape closes the big photo first, and only then the pile.
     await photo.click();
     const viewer = page.getByRole('dialog', { name: /^Moment \d$/ });
-    await expect(viewer).toBeVisible();
+    await expect(viewer).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(viewer).toBeHidden();
     await expect(photo).toBeVisible();

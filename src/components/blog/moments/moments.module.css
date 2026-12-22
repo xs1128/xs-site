@@ -463,6 +463,12 @@
   background-color: rgb(20 23 27 / 72%);
 }
 
+/* Focused only to hold the keyboard inside, never to show it. */
+.sheet:focus,
+.viewer:focus {
+  outline: none;
+}
+
 /* The page behind must not scroll. */
 :global(html):has(.sheet[open], .viewer[open]) {
   overflow: hidden;

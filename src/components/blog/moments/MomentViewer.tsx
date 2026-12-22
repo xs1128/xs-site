@@ -18,12 +18,14 @@ export default function MomentViewer({ moment, onClose }: MomentViewerProps) {
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    dialog?.focus(); // Not the close button, which would get a ring.
     return () => dialog?.close();
   }, []);
 
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       className={styles.viewer}
       aria-label={moment.title}
       // Strict Mode shuts and reopens it, and that close event arrives late.
