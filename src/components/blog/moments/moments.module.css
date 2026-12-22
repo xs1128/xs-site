@@ -1,0 +1,605 @@
+/* `.blog-root *` zeroes margin and padding at (0,1,0) and may load after this
+   sheet, so rules that set either one double their class. */
+
+/* ---------- Desktop column ---------- */
+
+.column {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  contain: layout paint;
+  background-color: var(--color-about-bg);
+}
+
+.tab {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-dark);
+  cursor: pointer;
+  transition:
+    opacity 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.tabLabel {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Full width from the start, so opening uncovers it instead of squashing it. */
+.panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
+}
+
+.column[data-open='true'] .panel {
+  opacity: 1;
+  visibility: visible;
+}
+
+.column[data-open='true'] .tab {
+  opacity: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  border-block: 1px solid rgb(255 255 255 / 20%);
+}
+
+/* Same type and height as the Recent Blogs header beside it. */
+.heading.heading {
+  padding: clamp(6px, 1vh, 12px) clamp(16px, 3vw, 24px);
+  font-family: var(--font-body);
+  /* Shrinks with a narrow panel, but keeps the neighbour's line height. */
+  font-size: min(clamp(20px, 3vw, 28px), 6.2cqw);
+  line-height: calc(clamp(20px, 3vw, 28px) * 1.4286);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.close {
+  align-self: stretch;
+  width: 56px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-dark);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+/* ---------- The little pile that opens it ---------- */
+
+.pile {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 34px;
+  height: 40px;
+}
+
+.print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 3px solid var(--color-landing-bg);
+  border-bottom-width: 8px;
+  border-radius: 2px;
+  background-color: var(--color-terracotta);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  transition: transform 0.35s var(--ease-out-back);
+}
+
+.print[data-place='0'] {
+  transform: rotate(-4deg);
+}
+
+.print[data-place='1'] {
+  transform: translate(3px, -2px) rotate(9deg);
+}
+
+.print[data-place='2'] {
+  transform: translate(-3px, -3px) rotate(-15deg);
+}
+
+/* ---------- Deck ---------- */
+
+.deck {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.card.card {
+  --drag-x: 0px;
+  --drag-y: 0px;
+  --drag-turn: 0deg;
+  grid-area: 1 / 1;
+  position: relative;
+  /* Sized by the photo's own shape, so nothing is cropped. */
+  width: min(78cqw, max(180px, calc((100cqh - 190px) * var(--ratio))));
+  padding: 12px 12px 0;
+  background-color: var(--color-landing-bg);
+  border-radius: 3px;
+  box-shadow: 0 10px 28px rgb(20 12 10 / 38%);
+  color: var(--color-text-on-light);
+  touch-action: pan-y;
+  user-select: none;
+  animation: arrive 0.45s var(--ease-out-quint) backwards;
+  transition:
+    transform 0.55s var(--ease-out-quint),
+    opacity 0.35s ease,
+    visibility 0.35s;
+}
+
+.card[data-depth='-1'] {
+  z-index: 5;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(var(--exit-x), var(--exit-y)) rotate(var(--exit-turn));
+}
+
+.card[data-depth='0'] {
+  z-index: 4;
+  cursor: grab;
+  transform: translate(var(--drag-x), var(--drag-y))
+    rotate(calc(var(--tilt) + var(--drag-turn)));
+}
+
+.card[data-depth='1'] {
+  z-index: 3;
+  transform: translate(4cqw, -10px) rotate(calc(var(--tilt) + 5deg)) scale(0.96);
+}
+
+.card[data-depth='2'] {
+  z-index: 2;
+  transform: translate(-4cqw, -6px) rotate(calc(var(--tilt) - 7deg)) scale(0.93);
+}
+
+.card[data-depth='3'] {
+  z-index: 1;
+  opacity: 0;
+  transform: scale(0.88);
+}
+
+.card[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border: 0;
+  background: var(--color-card-bg) center / cover;
+  cursor: inherit;
+}
+
+.photo[data-loaded='false'] {
+  background: linear-gradient(
+      90deg,
+      var(--color-card-bg) 25%,
+      var(--color-border) 50%,
+      var(--color-card-bg) 75%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.lost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-on-light);
+  font: 400 14px var(--font-body);
+}
+
+.caption.caption {
+  min-height: 74px;
+  padding: 12px 2px 14px;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.meta.meta {
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---------- Photos on a rope ---------- */
+
+.line {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+
+.lineList {
+  list-style: none;
+}
+
+.lineItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Real things, not drawings: a CC0 rope (ambientcg.com, Rope001) and steel clip
+   (polyhaven.com, Clipboard), rendered from their scans. */
+.rope.rope {
+  width: 11px;
+  height: 118px;
+  flex-shrink: 0;
+  /* Runs on behind the photo above and the one below. */
+  margin: -14px 0 -12px;
+  background: url('/blog/moments/rope.webp') top / 100% auto repeat-y;
+}
+
+.lineItem[data-first] .rope {
+  animation: unroll 0.5s var(--ease-out-quint) 0.45s backwards;
+}
+
+.hung {
+  position: relative;
+  z-index: 1;
+  width: min(70cqw, max(190px, calc(58cqh * var(--ratio))));
+}
+
+.clip {
+  position: absolute;
+  z-index: 1;
+  top: -34px;
+  left: 50%;
+  width: 104px;
+  aspect-ratio: 312 / 147;
+  translate: -50% 0;
+  background: url('/blog/moments/clip.webp') center / contain no-repeat;
+  filter: drop-shadow(0 3px 3px rgb(10 8 6 / 45%));
+  pointer-events: none;
+}
+
+/* Turns on the ring of the clip, so photo and clip never leave the rope. */
+.swing.swing {
+  position: relative;
+  padding: 22px 10px 0;
+  background-color: var(--color-landing-bg);
+  border-radius: 3px;
+  box-shadow: 0 8px 22px rgb(20 12 10 / 34%);
+  color: var(--color-text-on-light);
+  transform-origin: 50% -28px;
+}
+
+.lineItem[data-near] .swing {
+  animation: swing 6.5s ease-in-out infinite alternate;
+}
+
+.swing .photo {
+  cursor: zoom-in;
+}
+
+.controls.controls {
+  position: relative;
+  z-index: 6;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 16px 24px;
+}
+
+.iconButton,
+.toggle.toggle {
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 23px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.iconButton {
+  width: 46px;
+  flex-shrink: 0;
+  background-color: color-mix(
+    in srgb,
+    var(--color-landing-bg) 24%,
+    var(--color-about-bg)
+  );
+  color: var(--color-text-on-dark);
+}
+
+.toggle.toggle {
+  gap: 10px;
+  padding: 0 22px;
+  background-color: var(--color-landing-bg);
+  color: var(--color-text-on-light);
+  font: 700 15px var(--font-body);
+  white-space: nowrap;
+}
+
+.iconButton:active,
+.toggle:active {
+  transform: scale(0.95);
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.empty.empty {
+  margin: auto;
+  padding: 24px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-text-on-dark);
+}
+
+/* ---------- Phone ---------- */
+
+.chip.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-dark);
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+}
+
+.chip .pile {
+  width: 24px;
+  height: 28px;
+}
+
+.chip .print {
+  border-width: 2px;
+  border-bottom-width: 5px;
+}
+
+.sheet.sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: min(88dvh, 780px);
+  max-height: none;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  overflow: hidden;
+  background-color: var(--color-about-bg);
+}
+
+.sheet[open] {
+  animation: rise 0.45s var(--ease-out-expo);
+}
+
+.sheetBody {
+  container-type: inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet .header {
+  border-top: 0;
+}
+
+.sheet .heading {
+  padding-block: 14px;
+}
+
+.sheet::backdrop,
+.viewer::backdrop {
+  background-color: rgb(20 23 27 / 72%);
+}
+
+/* The page behind must not scroll. */
+:global(html):has(.sheet[open], .viewer[open]) {
+  overflow: hidden;
+}
+
+/* ---------- Whole photo ---------- */
+
+.viewer.viewer {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 20px;
+  border: 0;
+  background-color: rgb(20 23 27 / 88%);
+  color: var(--color-text-on-dark);
+  cursor: zoom-out;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: appear 0.25s ease;
+}
+
+.viewer .iconButton {
+  align-self: flex-end;
+}
+
+.viewerPhoto {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.viewerImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.viewerCaption {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.viewer .title {
+  -webkit-line-clamp: none;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background-color: var(--color-nav-bg);
+  }
+  .tab:hover .print[data-place='0'] {
+    transform: translateY(6px) rotate(-2deg);
+  }
+  .tab:hover .print[data-place='1'] {
+    transform: translate(9px, -6px) rotate(18deg);
+  }
+  .tab:hover .print[data-place='2'] {
+    transform: translate(-9px, -8px) rotate(-22deg);
+  }
+  .close:hover {
+    color: var(--color-terracotta);
+  }
+  .iconButton:hover {
+    background-color: var(--color-accent);
+  }
+  .toggle:hover {
+    background-color: var(--color-dropdown-hover);
+  }
+}
+
+/* Short laptops: give the photo the room. */
+@media (max-height: 700px) {
+  .controls.controls {
+    padding-bottom: 14px;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+  }
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}

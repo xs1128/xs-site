@@ -2,17 +2,23 @@
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Image from 'next/image';
-import FunnyMarqueeWrapper from '@/components/blog/FunnyMarqueeWrapper';
+import {
+  MOMENTS_OPEN,
+  MOMENTS_SHUT,
+  MomentsButton,
+  MomentsPanel,
+} from '@/components/blog/moments/Moments';
 import RecentBlogsGrid from '@/components/blog/RecentBlogsGrid';
 import BlogExpandedContent from '@/components/blog/BlogExpandedContent';
 import AnimatedButton from '@/components/blog/ui/AnimatedButton';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import { useIsMobile } from '@/hooks/useBreakpoint';
 import FullScreenNav from '@/components/blog/ui/FullScreenNav';
 
 const useBeforePaintEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-const MARQUEE_RESIZE_MS = 620;
+const MOMENTS_RESIZE_MS = 620;
 
 export default function HomePageClient({
   heroImageUrl,
@@ -28,10 +34,11 @@ export default function HomePageClient({
   const [navDroppedIn, setNavDroppedIn] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [isAtTop, setIsAtTop] = useState(true);
-  const [isMarqueeCollapsed, setIsMarqueeCollapsed] = useState(true);
-  const [isMarqueeResizing, setIsMarqueeResizing] = useState(false);
+  const [isMomentsOpen, setIsMomentsOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const [isMomentsResizing, setIsMomentsResizing] = useState(false);
   const [skipTransitions, setSkipTransitions] = useState(false);
-  const marqueeResizeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const momentsResizeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
   // border-box: the nav resizes by padding alone, which a content-box observer never sees.
@@ -50,17 +57,17 @@ export default function HomePageClient({
 
   useEffect(() => {
     return () => {
-      if (marqueeResizeTimer.current) clearTimeout(marqueeResizeTimer.current);
+      if (momentsResizeTimer.current) clearTimeout(momentsResizeTimer.current);
     };
   }, []);
 
-  const toggleMarquee = () => {
-    setIsMarqueeCollapsed((previous) => !previous);
-    setIsMarqueeResizing(true);
-    if (marqueeResizeTimer.current) clearTimeout(marqueeResizeTimer.current);
-    marqueeResizeTimer.current = setTimeout(
-      () => setIsMarqueeResizing(false),
-      MARQUEE_RESIZE_MS,
+  const toggleMoments = () => {
+    setIsMomentsOpen((previous) => !previous);
+    setIsMomentsResizing(true);
+    if (momentsResizeTimer.current) clearTimeout(momentsResizeTimer.current);
+    momentsResizeTimer.current = setTimeout(
+      () => setIsMomentsResizing(false),
+      MOMENTS_RESIZE_MS,
     );
   };
 
@@ -326,11 +333,9 @@ export default function HomePageClient({
     ...cardBaseStyle,
     backgroundColor: '#2A2F35',
     display: 'grid',
-    gridTemplateColumns: isSmallScreen
+    gridTemplateColumns: isMobile
       ? '100%'
-      : isMarqueeCollapsed
-        ? '40px 1fr'
-        : '30% 70%',
+      : `${isMomentsOpen ? MOMENTS_OPEN : MOMENTS_SHUT} minmax(0, 1fr)`,
     overflow: 'hidden',
     zIndex: 1,
     paddingTop: isExpanded ? 'var(--nav-h, 64px)' : '0',
@@ -339,7 +344,7 @@ export default function HomePageClient({
       'transform 0.8s ease, grid-template-columns 0.4s ease',
     ),
     willChange:
-      isAnimating || isMarqueeResizing
+      isAnimating || isMomentsResizing
         ? 'transform, grid-template-columns'
         : 'auto',
   };
@@ -491,13 +496,9 @@ export default function HomePageClient({
 
             {/* Content Card (Back) */}
             <div style={contentCardStyle}>
-              {/* Left Marquee */}
-              {!isSmallScreen && (
-                <FunnyMarqueeWrapper
-                  isCollapsed={isMarqueeCollapsed}
-                  isResizing={isMarqueeResizing}
-                  onToggleCollapse={toggleMarquee}
-                />
+              {/* Random moment */}
+              {!isMobile && (
+                <MomentsPanel isOpen={isMomentsOpen} onToggle={toggleMoments} />
               )}
 
               {/* Right Content */}
@@ -507,7 +508,7 @@ export default function HomePageClient({
                   flexDirection: 'column',
                   overflow: 'hidden',
                   height: '100%',
-                  borderLeft: isSmallScreen
+                  borderLeft: isMobile
                     ? 'none'
                     : '1px solid rgba(255, 255, 255, 0.2)',
                   position: 'relative',
@@ -517,12 +518,15 @@ export default function HomePageClient({
                 }}
               >
                 {/* RECENT BLOGS Section */}
-                <RecentBlogsGrid isSmallScreen={isSmallScreen} />
+                <RecentBlogsGrid
+                  isSmallScreen={isSmallScreen}
+                  action={isMobile && <MomentsButton />}
+                />
 
                 {/* FEATURED SERIES & 3D ANIMATION Sections */}
                 <BlogExpandedContent
                   isSmallScreen={isSmallScreen}
-                  isResizing={isMarqueeResizing || isAnimating}
+                  isResizing={isMomentsResizing || isAnimating}
                 />
               </div>
             </div>

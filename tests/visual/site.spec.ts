@@ -67,6 +67,60 @@ test.describe('Blog', () => {
   // remain in the visual comparison; the canvas gets a separate smoke assertion.
   test.use({ ignoreSelectors: ['canvas'] });
 
+  test('Random moment pile', async ({ page }) => {
+    await mockBlogContent(page);
+    await page.route('**/rest/v1/pictures*', (route) =>
+      route.fulfill({
+        json: Array.from({ length: 6 }, (_, index) => ({
+          id: index + 1,
+          url: '/blog/favicon-32x32.png',
+          caption: `Moment ${index + 1}`,
+        })),
+      }),
+    );
+    await page.goto('/blog?expanded=true');
+    await page
+      .getByRole('button', { name: /^(Open random moment|Moments)$/ })
+      .click();
+
+    const photo = page.locator('[data-depth="0"] button');
+    const first = await photo.getAttribute('aria-label');
+    await page.getByRole('button', { name: 'Next photo' }).click();
+    await expect(photo).not.toHaveAccessibleName(first!);
+    await page.getByRole('button', { name: 'Previous photo' }).click();
+    await expect(photo).toHaveAccessibleName(first!);
+
+    // The line shows every photo once to assistive tech, then folds back.
+    await page.getByRole('button', { name: 'Marquee me' }).click();
+    await expect(
+      page.locator('li:not([aria-hidden="true"]) [data-moment] button'),
+    ).toHaveCount(6);
+    await page.getByRole('button', { name: 'Pile me up' }).click();
+    await expect(photo).toHaveCount(1);
+
+    // Escape closes the big photo first, and only then the pile.
+    await photo.click();
+    const viewer = page.getByRole('dialog', { name: /^Moment \d$/ });
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(photo).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(photo).toBeHidden();
+  });
+
+  test('Blog footer is centred', async ({ page }) => {
+    await mockBlogContent(page);
+    await page.goto('/blog');
+    const [left, right] = await page
+      .locator('footer > div:nth-child(2)')
+      .evaluate((content) => {
+        const box = content.getBoundingClientRect();
+        return [box.left, document.documentElement.clientWidth - box.right];
+      });
+    expect(Math.abs(left - right)).toBeLessThan(1);
+  });
+
   test('Expanded blog and navigation', async ({ page }, testInfo) => {
     await mockBlogContent(page);
     await page.goto('/blog?expanded=true');

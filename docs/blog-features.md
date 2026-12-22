@@ -329,8 +329,7 @@ if (loading) {
 - **PostHero** - Featured image component
 - **TagList** - Post tags display
 - **OtherPosts** - Related posts sidebar
-- **FunnyMarquee** - Infinite-scroll marquee
-- **FunnyMarqueeWrapper** - Client wrapper for marquee data
+- **moments/** - Random moment: a pile of photos to throw, open, or hang in one drifting line. A panel from 768px up, a bottom sheet below
 - **SeriesHeader** - Series detail page header
 - **SeriesPostList** - Series posts list with skeleton loading
 - **SeriesPostCard** - Individual series post card with hero image

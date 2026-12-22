@@ -11,7 +11,4 @@ export const TIMING = {
 // Shared transition strings
 export const TRANSITIONS = {
   fast: (property: string) => `${property} ${TIMING.fast}`,
-
-  // Common combinations
-  marqueeExpand: 'height 0.4s ease',
 } as const;

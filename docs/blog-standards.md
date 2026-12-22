@@ -58,7 +58,6 @@ const style = {
 **`src/styles/animations.ts`**:
 
 - `TIMING.smooth` - Smooth cubic-bezier
-- `TRANSITIONS.marqueeExpand` - Marquee hover expansion
 - `TRANSITIONS.fast(property)` - 0.3s transition helper
 
 ## Testing Checklist

@@ -9,14 +9,18 @@ import { SkeletonCard } from '@/components/blog/skeleton';
 
 interface RecentBlogsGridProps {
   isSmallScreen?: boolean;
+  /** Sits at the right end of the header. */
+  action?: React.ReactNode;
 }
 
+// UTC, to match the dates on the post pages.
 function formatDate(dateString: string): string {
   return new Date(dateString).toISOString().slice(0, 10);
 }
 
 export default function RecentBlogsGrid({
   isSmallScreen = false,
+  action,
 }: RecentBlogsGridProps) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,10 +110,29 @@ export default function RecentBlogsGrid({
     margin: '0',
     textTransform: 'uppercase',
     letterSpacing: '0.05em',
+  };
+
+  const headerRowStyle: React.CSSProperties = {
+    position: 'relative',
     borderTop: '1px solid rgba(255, 255, 255, 0.2)',
     borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
     flexShrink: 0,
   };
+
+  // Out of flow, so the button never makes the header taller.
+  const actionStyle: React.CSSProperties = {
+    position: 'absolute',
+    right: 0,
+    top: '50%',
+    transform: 'translateY(-50%)',
+  };
+
+  const header = (
+    <div style={headerRowStyle}>
+      <h2 style={headerStyle}>Recent Blogs</h2>
+      {action && <div style={actionStyle}>{action}</div>}
+    </div>
+  );
 
   const carouselWrapperStyle: React.CSSProperties = {
     position: 'relative',
@@ -169,7 +192,7 @@ export default function RecentBlogsGrid({
   if (loading) {
     return (
       <div style={containerStyle}>
-        <h2 style={headerStyle}>Recent Blogs</h2>
+        {header}
         <div style={carouselWrapperStyle}>
           <div style={carouselStyle}>
             {[...Array(4)].map((_, i) => (
@@ -183,7 +206,7 @@ export default function RecentBlogsGrid({
 
   return (
     <div style={containerStyle}>
-      <h2 style={headerStyle}>Recent Blogs</h2>
+      {header}
       <div style={carouselWrapperStyle}>
         {canScrollLeft && (
           <button

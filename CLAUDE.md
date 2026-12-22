@@ -111,9 +111,9 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 ## Fonts
 
 - `next/font/local` from `src/fonts/`, via `--font-roboto-mono` / `--font-hubot-sans`. Don't go back to `@fontsource` — no preload.
+- Blog faces live in `src/fonts/blog.ts`, not `index.ts`: next/font preloads every face in an imported module, so one file put them on `/`.
 - **Ship only Roboto Mono 400/500 and Hubot Sans 400.** CSS asks for 700; that bold is synthesised and the design is built on it. A real 700 file changes the type — tried once, reverted.
 - Both faces keep next/font's default `adjustFontFallback` (`size-adjust` metrics, holds CLS down), which only works while every rendered character exists in the font. The CTA arrow was `↓` (U+2193), absent from Roboto Mono, and the Arial fallback redrew it — it's a lucide `ArrowDown` now. Check the cmap before adding non-ASCII to Roboto Mono text.
-- Blog faces live in `src/fonts/blog.ts`, not `index.ts`: next/font preloads every face in an imported module, so one file put them on `/`.
 
 ## Before pushing
 

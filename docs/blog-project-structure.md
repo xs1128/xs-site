@@ -50,8 +50,7 @@ src/
 │   │   ├── TagList.tsx             # Post tags display
 │   │   ├── PostNavigation.tsx      # Previous/next post navigation
 │   │   ├── OtherPosts.tsx          # Related posts sidebar
-│   │   ├── FunnyMarquee.tsx        # Infinite-scroll marquee
-│   │   ├── FunnyMarqueeWrapper.tsx # Client wrapper for marquee data
+│   │   ├── moments/                # Random moment photo pile (panel and phone sheet)
 │   │   ├── RecentBlogsGrid.tsx     # Recent blogs carousel
 │   │   ├── SeriesGrid.tsx          # Series grid (3x4 on desktop)
 │   │   ├── BlogExpandedContent.tsx # Expanded content wrapper (Series + 3D)

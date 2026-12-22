@@ -11,7 +11,7 @@ export interface Post {
   content?: string | null;
 }
 
-export interface FunnyPicture {
+export interface Moment {
   id: number;
   image: string;
   title: string;
