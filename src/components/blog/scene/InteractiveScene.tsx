@@ -25,7 +25,6 @@ import { Ignition } from './ignition';
 import IntroDirector from './IntroDirector';
 import { startZoom } from './stage';
 import SkyAndSea from './SkyAndSea';
-import Spray from './Spray';
 import StarField from './StarField';
 import Constellation from './Constellation';
 import { useTerminalStats } from './useTerminalStats';
@@ -228,7 +227,6 @@ function MythicEnvironment({
         isLight={quality !== 'high'}
         isStill={isStill}
       />
-      <Spray atmosphere={atmosphere} />
       {!isStill && <Drips atmosphere={atmosphere} cubeRef={cubeRef} />}
       {night > 0.02 && (
         <group ref={starsRef}>

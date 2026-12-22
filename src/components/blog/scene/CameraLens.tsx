@@ -2,26 +2,19 @@
 
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import {
-  HalfFloatType,
-  ShaderMaterial,
-  Vector2,
-  WebGLRenderTarget,
-} from 'three';
+import { HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { Atmosphere } from './atmosphere';
-import { lensShader } from './lens';
 
 const STRENGTH = 0.42;
 const RADIUS = 0.75;
 const THRESHOLD = 1.2;
 
-/* What the camera adds: glow around bright light, and water on the glass. A
-   positive frame priority hands rendering to the composer. */
+/* What the camera adds: glow around bright light. A positive frame priority
+   hands rendering to the composer. */
 export default function CameraLens({ atmosphere }: { atmosphere: Atmosphere }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -41,14 +34,8 @@ export default function CameraLens({ atmosphere }: { atmosphere: Atmosphere }) {
       RADIUS,
       THRESHOLD,
     );
-    const water = new ShaderPass(
-      new ShaderMaterial(
-        lensShader(atmosphere.lens, atmosphere.noise, atmosphere.time),
-      ),
-    );
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(bloom);
-    composer.addPass(water);
     composer.addPass(new OutputPass());
 
     return {
@@ -57,11 +44,8 @@ export default function CameraLens({ atmosphere }: { atmosphere: Atmosphere }) {
         composer.setSize(width, height);
         // Glow is soft, so a quarter of the pixels is plenty.
         bloom.setSize((width * ratio) / 2, (height * ratio) / 2);
-        water.uniforms.uAspect.value = width / height;
       },
       render(delta: number) {
-        // A dry lens costs nothing.
-        water.enabled = atmosphere.lens.isWet;
         const { glow } = atmosphere.ignition;
         bloom.enabled = glow > 0;
         bloom.strength = STRENGTH * glow;

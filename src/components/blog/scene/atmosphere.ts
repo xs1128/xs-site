@@ -17,7 +17,6 @@ import {
 import type { Camera, Object3D, WebGLRenderer } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { createNoise, createRipples } from './createNoise';
-import { Lens } from './lens';
 import { OCEAN_FRAGMENT, OCEAN_VERTEX } from './oceanShader';
 import type { Ignition } from './ignition';
 import { paletteAt } from './palette';
@@ -41,6 +40,7 @@ const DUSK_SHALLOW = new Color('#a04a78');
 const MOONLIGHT = new Color('#a9c8ff');
 const STIR_GAP = 0.22;
 const STRIPS = 32;
+const DIVE_SECONDS = 0.4;
 
 export type Quality = 'high' | 'light' | 'minimal';
 
@@ -58,11 +58,7 @@ const uniform = <T>(value: T) => ({ value });
 export class Atmosphere {
   readonly time = uniform(0);
   readonly night = uniform(0);
-  readonly lens = new Lens();
   readonly ripples: RippleField;
-  /** x: seconds since the last splash, y: 1 for bubbles, 0 for spray. */
-  readonly burst = new Vector2(100, 0);
-  readonly foam = uniform(new Color());
   readonly noise = createNoise();
   readonly dome: ShaderMaterial;
   readonly ocean: ShaderMaterial;
@@ -81,7 +77,9 @@ export class Atmosphere {
   private readonly sky;
   private readonly sea;
   private readonly eye = new Vector3();
+  /** 0 in the air, 1 under water. It eases, so crossing over is a soft fade. */
   readonly submerged = uniform(0);
+  private isUnder = false;
   private readonly raycaster = new Raycaster();
   private readonly surface = new Plane(new Vector3(0, 1, 0), -SEA_LEVEL);
   private readonly touch = new Vector3();
@@ -182,10 +180,6 @@ export class Atmosphere {
   }
 
   setSun(sun: SunState) {
-    this.foam.value
-      .set('#e8fbff')
-      .lerp(new Color('#7fd8ee'), sun.night)
-      .multiplyScalar(1 - 0.35 * sun.night);
     const palette = paletteAt(sun.height);
     const { sky, sea } = this;
     sky.uZenith.value.copy(palette.zenith);
@@ -224,16 +218,17 @@ export class Atmosphere {
   advance(delta: number) {
     const step = Math.min(delta, 0.1);
     this.time.value += step;
-    this.burst.x += step;
-    this.lens.advance(step);
+    const change = step / DIVE_SECONDS;
+    const { submerged } = this;
+    submerged.value = this.isUnder
+      ? Math.min(1, submerged.value + change)
+      : Math.max(0, submerged.value - change);
     this.ripples.advance(step);
   }
 
-  /* The pose of the paper theatre: first moment, dry lens, no spray. */
+  /* The pose of the paper theatre: its first moment. */
   rest() {
     this.time.value = 0;
-    this.burst.set(100, 0);
-    this.lens.dry();
   }
 
   /* Paint the whole sky on the next frame instead of a strip at a time. */
@@ -294,7 +289,7 @@ export class Atmosphere {
     panorama.uSkyBlend.value = this.strip / STRIPS;
   }
 
-  /* The same swell as the vertex shader, to know when the lens goes under. */
+  /* The same swell as the vertex shader, to know when the camera goes under. */
   seaHeightAt(x: number, z: number) {
     let px = x;
     let pz = z;
@@ -310,18 +305,9 @@ export class Atmosphere {
 
   private meetSea(isStill: boolean) {
     const depth = this.seaHeightAt(this.eye.x, this.eye.z) - this.eye.y;
-    const wasUnder = this.submerged.value === 1;
-    // A small dead zone, so a ripple at the glass does not flicker.
-    const isUnder = wasUnder ? depth > -0.06 : depth > 0.06;
-    if (isUnder === wasUnder) return;
-    this.submerged.value = isUnder ? 1 : 0;
-    if (isStill) {
-      this.lens.state.y = 0;
-      return;
-    }
-    this.lens.splash(isUnder);
-    this.burst.set(0, isUnder ? 1 : 0);
-    this.ripples.drop(this.eye.x, this.eye.z, 0.8, 0.45);
+    // A small dead zone, so a wave at the camera does not flicker.
+    this.isUnder = depth > (this.isUnder ? -0.06 : 0.06);
+    if (isStill) this.submerged.value = this.isUnder ? 1 : 0;
   }
 
   render(
@@ -344,7 +330,7 @@ export class Atmosphere {
     gl.autoClear = false;
     this.ripples.simulate(gl);
     // Under water the sky is only a glimpse, so its last copy will do.
-    if (!this.submerged.value || this.strip < 0) this.paintSky(gl);
+    if (this.submerged.value < 1 || this.strip < 0) this.paintSky(gl);
     gl.autoClear = autoClear;
     gl.setRenderTarget(previous);
   }

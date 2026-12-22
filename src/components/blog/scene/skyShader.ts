@@ -314,11 +314,15 @@ varying vec3 vRay;
 
 void main() {
   vec3 rd = normalize(vRay);
-  if (uSubmerged > 0.5) {
+  vec3 deep = vec3(0.0);
+  if (uSubmerged > 0.0) {
     vec2 a = rd.xz / max(length(rd.xz), 1e-3);
     float shafts = noise3(vec3(a * 6.0, uTime * 0.12)) * noise3(vec3(a * 15.0, 5.0 - uTime * 0.17));
-    vec3 deep = mix(uZenith * vec3(0.1, 0.55, 0.6), uMid * vec3(0.12, 0.75, 0.85) + uZenith * vec3(0.0, 0.5, 0.5), smoothstep(-0.7, 0.9, rd.y));
-    gl_FragColor = vec4(deep * (0.6 + 1.6 * shafts * smoothstep(-0.5, 0.8, rd.y)), 1.0);
+    deep = mix(uZenith * vec3(0.1, 0.55, 0.6), uMid * vec3(0.12, 0.75, 0.85) + uZenith * vec3(0.0, 0.5, 0.5), smoothstep(-0.7, 0.9, rd.y));
+    deep *= 0.6 + 1.6 * shafts * smoothstep(-0.5, 0.8, rd.y);
+  }
+  if (uSubmerged >= 1.0) {
+    gl_FragColor = vec4(deep, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;
@@ -355,7 +359,7 @@ void main() {
     col = paint(paperSky(seen), col, ahead);
   }
 
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(mix(col, deep, smoothstep(0.0, 1.0, uSubmerged)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

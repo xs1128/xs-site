@@ -240,7 +240,7 @@ function SceneCanvas({
             resize={{ offsetSize: true }}
             dpr={pixelRatio ?? [1, isMobile || rich ? 1.5 : 2]}
             frameloop={isDrawing ? 'demand' : 'never'}
-            // The rich scene smooths its own edges, after the lens effects.
+            // The rich scene smooths its own edges, after the glow.
             gl={{ toneMappingExposure: rich ? 0.62 : 1, antialias: !rich }}
           >
             <InteractiveScene

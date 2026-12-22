@@ -34,11 +34,9 @@ src/components/blog/
     ├── FrameGovernor.tsx         # Decides when to draw and at how many pixels
     ├── StarField.tsx             # Stars, hidden by clouds, planet and moon
     ├── Constellation.tsx         # Sagittarius, with a tooltip
-    ├── CameraLens.tsx            # Glow, water on the glass, tone mapping
-    ├── lens.ts                   # The drops and the sheet of water
+    ├── CameraLens.tsx            # Glow and tone mapping
     ├── rippleField.ts            # Simulated ripples around the cube
     ├── Drips.tsx                 # Drops that fall off the cube
-    ├── Spray.tsx                 # Spray and bubbles when the camera meets the sea
     ├── TerminalCube.tsx          # The cube component
     ├── useTerminalStats.ts       # Data fetching hook
     └── createFaceTexture.ts      # Canvas texture helper
@@ -242,10 +240,10 @@ The 3D canvas is integrated into `BlogExpandedContent`:
 - The panorama's alpha is how much sky shows through the clouds. Stars, sun and moon multiply by it.
 - Colours are linear HDR. `CameraLens` lets values above `THRESHOLD` glow, then tone maps.
 - The cube's reflection is a ray against one box in the sea shader, not a second render.
-- Ripples are simulated (`RippleField`): a height grid around the cube obeying the wave equation plus surface tension. Drips from the cube, the pointer and the camera add drops to it. Never fake a ring with a growing circle: it has one hoop, no cause and no interference.
+- Ripples are simulated (`RippleField`): a height grid around the cube obeying the wave equation plus surface tension. Drips from the cube and the pointer add drops to it. Never fake a ring with a growing circle: it has one hoop, no cause and no interference.
 - Below the surface the dome turns into deep water, so the bottom face stays readable.
-- The camera is a real object in the water: `Atmosphere.meetSea` compares it with the swell. `SWELL` drives both the shader and that test. Crossing the surface splashes, and surfacing leaves drops on the lens for a few seconds.
-- Reduced motion freezes everything, skips the splash, and stops drawing once the scene has settled.
+- `Atmosphere.meetSea` compares the camera with the swell. `SWELL` drives both the shader and that test. Crossing the surface is a short colour fade and nothing more: splashes, lens drops and a swaying picture made people dizzy.
+- Reduced motion freezes everything and stops drawing once the scene has settled.
 
 ### Loading and intro
 
@@ -264,7 +262,7 @@ The 3D canvas is integrated into `BlogExpandedContent`:
 - Full speed while the pointer moves on the scene, 30 fps otherwise, nothing when it is off screen or the tab is hidden.
 - `FrameGovernor` cuts the pixel ratio when the GPU cannot keep up.
 - No GPU means the plain scene by default (`hasGpu`). The toggle still turns the sea on.
-- `Quality`: `high` on desktop, `light` on phones, `minimal` for software rendering (small panorama, half pixels, no lens effects).
+- `Quality`: `high` on desktop, `light` on phones, `minimal` for software rendering (small panorama, half pixels, no glow).
 - Motion uses `delta`, never a fixed step per frame: the frame rate changes.
 - GLSL: never `pow()` a value that can go below zero. It gives NaN, and bloom spreads one bad pixel over the whole picture.
 
