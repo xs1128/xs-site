@@ -476,6 +476,14 @@
   inset: 0;
   pointer-events: none;
 }
+/* Out of sight, their loading shimmer would keep the page busy. */
+.projects-banner,
+.projects-footer {
+  content-visibility: auto;
+}
+.projects-footer {
+  contain-intrinsic-height: auto 320px;
+}
 .projects-banner {
   position: relative;
   isolation: isolate;

@@ -139,6 +139,9 @@ test('Hero text fits on laptop screens', async ({ page }) => {
     await page.goto('/projects');
     const title = await page.getByRole('heading', { level: 1 }).boundingBox();
     const copy = await page.locator('.projects-hero__copy').boundingBox();
+    await expect(
+      page.locator('.projects-sand__letter').first(),
+    ).toHaveAttribute('style', /translate/);
     const mark = await page
       .locator('.projects-sand__letter')
       .first()
@@ -539,6 +542,10 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
     expect(art.left > title.right || art.bottom < title.top).toBe(true);
     if (viewport.width <= 640) {
       const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+      // The letters take their place once they are worked out.
+      await expect(
+        page.locator('.projects-sand__letter').first(),
+      ).toHaveAttribute('style', /translate/);
       const mark = await page
         .locator('.projects-sand__letter')
         .first()

@@ -42,7 +42,9 @@ export function ProjectsGallery() {
         <ContactCallout />
         <SunField />
       </div>
-      <Footer />
+      <div className="projects-footer">
+        <Footer />
+      </div>
     </div>
   );
 }

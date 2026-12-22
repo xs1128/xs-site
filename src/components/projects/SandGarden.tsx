@@ -1,10 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { createSandRenderer } from './SandRenderer';
 import { createSandGrid, part, plough, settle, slide } from './sand-grid';
-import { getLetterFields, LETTERS, MARK } from './sand-mark';
+import {
+  getLetterFields,
+  LETTERS,
+  MARK,
+  prepareLetterFields,
+} from './sand-mark';
 
 // Where the letters rest, clear of the headline.
 function markHome(width: number, height: number) {
@@ -34,13 +39,22 @@ export function SandGarden() {
   const handlesRef = useRef<HTMLDivElement>(null);
   const fingerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let here = true;
+    prepareLetterFields().then(() => here && setReady(true));
+    return () => {
+      here = false;
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const handles = [...(handlesRef.current?.children ?? [])] as HTMLElement[];
     const finger = fingerRef.current;
     const hero = canvas?.closest('header');
-    if (!canvas || !finger || !handles.length || !hero) return;
+    if (!ready || !canvas || !finger || !handles.length || !hero) return;
     let renderer = createSandRenderer(canvas);
     let grid: ReturnType<typeof createSandGrid> | null = null;
     let home = markHome(0, 0);
@@ -345,7 +359,7 @@ export function SandGarden() {
       sizeObserver.disconnect();
       events.abort();
     };
-  }, [reducedMotion]);
+  }, [ready, reducedMotion]);
 
   return (
     <div className="projects-sand" aria-hidden="true">

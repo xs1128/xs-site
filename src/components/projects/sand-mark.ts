@@ -256,6 +256,20 @@ export interface LetterField {
 
 let fields: LetterField[] | null = null;
 
+// Takes a while, so the page gets a turn between the parts.
+export async function prepareLetterFields() {
+  if (fields) return;
+  const made: LetterField[] = [];
+  const turn = () => new Promise((next) => setTimeout(next));
+  for (const letter of LETTERS) {
+    await turn();
+    const flow = createFlow(letter);
+    await turn();
+    made.push({ flow, surface: createSurface(letter) });
+  }
+  fields = made;
+}
+
 export function getLetterFields() {
   fields ??= LETTERS.map((letter) => ({
     flow: createFlow(letter),
