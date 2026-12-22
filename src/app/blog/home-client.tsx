@@ -136,7 +136,8 @@ export default function HomePageClient({
 
   const containerStyle: React.CSSProperties = {
     position: 'relative',
-    minHeight: '100vh',
+    // svh: on phones 100vh runs on behind the browser's bars.
+    minHeight: '100svh',
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
@@ -151,7 +152,7 @@ export default function HomePageClient({
       : 'var(--blog-hero-w, clamp(300px, 90vw, 1100px))',
     height: isExpanded
       ? '100vh'
-      : 'var(--blog-hero-h, clamp(400px, 80vh, 750px))',
+      : 'var(--blog-hero-h, clamp(400px, 80svh, 750px))',
     overflow: 'hidden',
     overflowX: 'hidden',
     borderRadius: isExpanded ? '0' : '12px',
@@ -308,7 +309,7 @@ export default function HomePageClient({
     borderRadius: '12px',
     padding: '0',
     width: 'var(--blog-hero-w, clamp(300px, 80vw, 1100px))',
-    height: 'var(--blog-hero-h, clamp(400px, 80vh, 750px))',
+    height: 'var(--blog-hero-h, clamp(400px, 80svh, 750px))',
     maxWidth: '100%',
     display: 'flex',
     flexDirection: 'column',

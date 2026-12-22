@@ -405,7 +405,7 @@ body:has(.blog-root) {
    Short desktop (150-200% zoom): leave a nav-high gap above and below the card. */
 @media (min-width: 481px) and (max-height: 760px) {
   .blog-home {
-    --blog-hero-h: max(240px, calc(100vh - 2 * var(--nav-h, 80px)));
+    --blog-hero-h: max(240px, calc(100svh - 2 * var(--nav-h, 80px)));
     --blog-nav-font: clamp(16px, 3.2vh, 20px);
     --blog-nav-icon: clamp(18px, 3.6vh, 24px);
     --blog-headline: clamp(1.75rem, 8vh, 3rem);
@@ -414,6 +414,13 @@ body:has(.blog-root) {
     --blog-tap-icon: clamp(16px, 3.4vh, 20px);
     --blog-tap-h: auto;
     --blog-tap-font: 12px;
+  }
+}
+
+/* Phones: the whole card fits between the browser's bars, clear of the nav. */
+@media (max-width: 480px) {
+  .blog-home {
+    --blog-hero-h: clamp(240px, calc(100svh - 176px), 750px);
   }
 }
 
