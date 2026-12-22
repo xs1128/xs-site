@@ -56,11 +56,11 @@ repository Actions secrets:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-The first Chromatic build establishes a baseline. Subsequent visual changes
-fail the workflow and require review in Chromatic. Accept intentional changes
-in Chromatic, then rerun the workflow to confirm the accepted baseline passes.
-Upload and test execution errors also fail CI. No automatic acceptance or
-`--exit-zero-on-changes` override is configured.
+The first Chromatic build establishes a baseline. On a pull request, visual
+changes fail the workflow and require review in Chromatic. Accept intentional
+changes there, then rerun the workflow. A push to `main` accepts its own changes
+(`--auto-accept-changes main`) and becomes the new baseline. Upload and test
+execution errors fail CI on every branch.
 
 ## Stable captures and coverage limits
 

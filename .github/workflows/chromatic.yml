@@ -93,7 +93,8 @@ jobs:
       - name: Capture desktop and mobile visual tests
         run: bun run test:visual
       - name: Publish to Chromatic
-        run: bun run chromatic
+        # What is on main is live, so it becomes the baseline. PRs still need review.
+        run: bun run chromatic --auto-accept-changes main
         env:
           CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           CHROMATIC_BRANCH: ${{ github.head_ref || github.ref_name }}
