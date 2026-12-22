@@ -21,7 +21,8 @@ footer.footer {
   background-color: var(--color-border);
 }
 
-.container {
+/* Two classes: alone it ties with blog.css's margin reset and can lose. */
+.footer .container {
   max-width: 1200px;
   margin: 0 auto;
   display: flex;
