@@ -56,7 +56,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - `ContactSection`'s `onOpenNav` prop.
 - `VisitorCount.tsx`, the site's own `src/app/api/visits/route.ts` and the `.contact-section__visits*` rules. (`/blog/api/visits` is a different route, still live, feeding the blog's terminal cube.) A visit counter under the social icons broke the footer's rhythm. GoatCounter still records; read the numbers at `xsooi.goatcounter.com`. The route existed only to dodge content blockers for that display.
 - `setIsDarkTheme` props on `FullScreenNavProps` / `AboutSectionProps` / `AboutHeaderProps`, and the `ThemeProps` / `AnimationState` / `SectionWrapperProps` / `ContactFormProps` interfaces.
-- `src/lib/utils.ts` exports only `scrollToAbout` and `scrollToContact`, both argument-less. `scrollToSection` and `getThemeForScrollPosition` don't exist.
+- `src/lib/utils.ts` exports only `scrollToAbout`, `scrollToContact` and `scrollToTop`, all argument-less. `scrollToSection` and `getThemeForScrollPosition` don't exist.
 
 ## Routing
 

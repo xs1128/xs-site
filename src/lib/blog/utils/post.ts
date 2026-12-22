@@ -107,13 +107,14 @@ export function extractHeadings(content: string): Heading[] {
 }
 
 /**
- * Format date for display
+ * Format date for display. UTC, so server and browser agree in every time zone.
  */
 export function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'UTC',
   });
 }
 

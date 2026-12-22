@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { scrollToAbout, scrollToContact } from '@/lib/utils';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 type NavItem =
   | { kind: 'action'; label: string; onSelect: () => void }
@@ -36,6 +37,7 @@ export function FullScreenNav({
   homeSections = true,
 }: FullScreenNavProps) {
   const [isClosing, setIsClosing] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (isOpen || isClosing) {
@@ -50,10 +52,14 @@ export function FullScreenNav({
 
   const handleClose = () => {
     setIsClosing(true);
-    setTimeout(() => {
-      setIsClosing(false);
-      onClose();
-    }, 800);
+    // No exit animation to wait for under reduced motion.
+    setTimeout(
+      () => {
+        setIsClosing(false);
+        onClose();
+      },
+      reducedMotion ? 0 : 800,
+    );
   };
 
   const navRef = useFocusTrap<HTMLDivElement>(

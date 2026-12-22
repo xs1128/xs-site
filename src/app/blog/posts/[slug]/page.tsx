@@ -149,6 +149,9 @@ async function PostDataFetcher({ slug }: { slug: string }) {
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;
 
+  // Outside Suspense, so an unknown slug is a real 404. The query is cached.
+  if (!(await getPostBySlug(slug))) notFound();
+
   const emptyPost: Post = {
     id: 0,
     title: '',

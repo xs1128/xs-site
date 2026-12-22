@@ -66,13 +66,15 @@ export async function POST(request: Request) {
       );
     }
 
-    await resend.emails.send({
+    // Resend reports failures in the result; it does not throw.
+    const { error } = await resend.emails.send({
       from: 'Portfolio Contact <onboarding@resend.dev>',
       to: 'hi@xsooi.com',
       subject: `Contact from ${name}`,
       text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
       replyTo: email,
     });
+    if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (error) {

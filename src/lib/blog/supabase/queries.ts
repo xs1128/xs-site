@@ -11,6 +11,10 @@ type SeriesRow = Database['public']['Tables']['series']['Row'];
 type JoinedSeries = { series: SeriesRow | null };
 type JoinedPost = { order_column: number; posts: PostRow | null };
 
+// PostgREST's "no row" code. Any other error must throw: ISR then keeps the last
+// good page, where returning null would cache a 404 over it.
+const NO_ROW = 'PGRST116';
+
 /**
  * Get published post by slug with series relationships
  */
@@ -33,6 +37,7 @@ export const getPostBySlug = cache(async (slug: string) => {
       code: postError?.code,
       fullError: postError,
     });
+    if (postError && postError.code !== NO_ROW) throw postError;
     return null;
   }
 
@@ -130,6 +135,7 @@ export const getSeriesBySlug = cache(async (slug: string) => {
 
   if (error) {
     console.error('Error fetching series by slug:', error);
+    if (error.code !== NO_ROW) throw error;
     return null;
   }
 

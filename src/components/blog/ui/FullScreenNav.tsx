@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useIsSmallScreen } from '@/hooks/useIsSmallScreen';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface FullScreenNavProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ const NAV_LINKS = [
 
 export default function FullScreenNav({ isOpen, onClose }: FullScreenNavProps) {
   const [isClosing, setIsClosing] = useState(false);
+  const reducedMotion = useReducedMotion();
   const isSmallScreen = useIsSmallScreen();
 
   useEffect(() => {
@@ -32,10 +34,14 @@ export default function FullScreenNav({ isOpen, onClose }: FullScreenNavProps) {
 
   const handleClose = () => {
     setIsClosing(true);
-    setTimeout(() => {
-      setIsClosing(false);
-      onClose();
-    }, 800);
+    // No exit animation to wait for under reduced motion.
+    setTimeout(
+      () => {
+        setIsClosing(false);
+        onClose();
+      },
+      reducedMotion ? 0 : 800,
+    );
   };
 
   const navRef = useFocusTrap<HTMLDivElement>(

@@ -19,6 +19,11 @@ export default function Home() {
     const container = scrollContainerRef.current;
     if (!container) return;
 
+    // The page itself never scrolls, so scroll keys need focus in here.
+    if (document.activeElement === document.body) {
+      container.focus({ preventScroll: true });
+    }
+
     let rafId: number | undefined;
 
     // Landing light, about dark, contact light

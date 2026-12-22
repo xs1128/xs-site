@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { resetRateLimits } from '@/lib/rateLimit';
 
-const send = vi.fn().mockResolvedValue({ id: 'sent' });
+const send = vi.fn().mockResolvedValue({ data: { id: 'sent' }, error: null });
 vi.mock('resend', () => ({
   Resend: class {
     emails = { send };
@@ -56,6 +56,16 @@ describe('POST /api/contact', () => {
   it('blocks the sixth request from one address', async () => {
     for (let i = 0; i < 5; i++) await post(valid, '2.2.2.2');
     expect((await post(valid, '2.2.2.2')).status).toBe(429);
+  });
+
+  it('reports a failure Resend returns instead of throwing', async () => {
+    send.mockResolvedValueOnce({
+      data: null,
+      error: { name: 'validation_error', message: 'resend internal detail' },
+    });
+    const res = await post(valid, '4.4.4.4');
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('internal detail');
   });
 
   it('never leaks provider errors', async () => {

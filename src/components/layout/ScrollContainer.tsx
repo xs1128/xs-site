@@ -11,7 +11,7 @@ export interface ScrollContainerProps {
 export const ScrollContainer = forwardRef<HTMLDivElement, ScrollContainerProps>(
   ({ children }, ref) => {
     return (
-      <div ref={ref} className="scroll-container">
+      <div ref={ref} tabIndex={-1} className="scroll-container">
         {children}
       </div>
     );

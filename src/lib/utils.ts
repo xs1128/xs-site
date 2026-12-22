@@ -3,6 +3,12 @@ const scrollBehavior = (): ScrollBehavior =>
     ? 'auto'
     : 'smooth';
 
+export function scrollToTop(): void {
+  document
+    .querySelector('.scroll-container')
+    ?.scrollTo({ top: 0, behavior: scrollBehavior() });
+}
+
 // Theme follows from the scroll listener in page.tsx
 export function scrollToAbout(): void {
   document

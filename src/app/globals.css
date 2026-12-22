@@ -91,9 +91,10 @@ button,
   border-radius: 0;
 }
 
-/* Dialogs take focus on open only to scope the trap, never to indicate it */
+/* Focused only to scope the trap or receive scroll keys, never to indicate it */
 [role='dialog']:focus,
-[role='dialog']:focus-visible {
+[role='dialog']:focus-visible,
+.scroll-container:focus-visible {
   outline: none;
 }
 

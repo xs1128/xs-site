@@ -61,8 +61,17 @@ export function MagneticCTA({ onClick, isVisible }: MagneticCTAProps) {
     });
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    onClick();
+  };
+
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
       className={`about-content__cta ${isVisible ? 'about-content__cta--visible' : ''}`}
       onClick={onClick}
       onPointerMove={handlePointerMove}
