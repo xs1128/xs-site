@@ -13,12 +13,12 @@ A personal blog with Supabase backend integration, featuring an admin panel for 
 ## Quick Start
 
 ```bash
-npm install          # Install dependencies
-npm run dev          # Start development server
-npm run build        # Build for production
+bun install          # Install dependencies
+bun run dev          # Start development server
+bun run build        # Build for production
 ```
 
-**CRITICAL**: Always run `npm install` and `npm run build` before pushing.
+**CRITICAL**: Always run `bun install` and `bun run build` before pushing.
 
 ## Environment Setup
 

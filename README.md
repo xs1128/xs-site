@@ -18,12 +18,12 @@ Workflow badges track `main`.
 
 ## Quick start
 
-Use Node.js 22 and npm.
+Use Bun 1.3 and Node.js 22 (Next.js still runs on Node).
 
 ```sh
 git clone https://github.com/xs1128/xs-site.git
 cd xs-site
-npm install
+bun install
 cp .env.example .env.local
 ```
 
@@ -33,7 +33,7 @@ key with Supabase Row Level Security enabled. Set `RESEND_API_KEY` to enable
 contact emails; without it the contact API returns `503`.
 
 ```sh
-npm run dev
+bun run dev
 ```
 
 Open [localhost:3000](http://localhost:3000). See [.env.example](.env.example)
@@ -42,11 +42,11 @@ for optional analytics, revalidation, and visit-count settings.
 ## Development
 
 ```sh
-npm run lint          # ESLint
-npm test              # Vitest unit tests
-npm run format:check  # Prettier (npm run format to fix)
-npm run build         # Production build and TypeScript validation
-npm run start         # Serve the production build
+bun run lint          # ESLint
+bun run test          # Vitest unit tests
+bun run format:check  # Prettier (bun run format to fix)
+bun run build         # Production build and TypeScript validation
+bun run start         # Serve the production build
 ```
 
 Run install, build, tests, lint, and formatting checks before pushing.

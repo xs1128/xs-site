@@ -114,7 +114,9 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 
 ## Before pushing
 
-`npm install && npm run build`, plus `npm test`, `npm run lint`, `npm run format:check`. CI runs all five. Prettier config is `.prettierrc.json` (single quotes, semicolons); `npm run format` fixes.
+Bun installs and runs scripts; Next, Vitest and Playwright still run on Node. Use `bun run test`, never `bun test`: that starts Bun's own test runner.
+
+`bun install && bun run build`, plus `bun run test`, `bun run lint`, `bun run format:check`. CI runs all five. Prettier config is `.prettierrc.json` (single quotes, semicolons); `bun run format` fixes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -65,7 +65,7 @@ const style = {
 
 Before pushing changes:
 
-1. **Run build**: `npm run build` must succeed with no errors
+1. **Run build**: `bun run build` must succeed with no errors
 2. **Check console**: No errors or warnings in browser console
 3. **Test CRUD operations**:
    - Create post with series
@@ -107,8 +107,8 @@ Before pushing changes:
 ## Development Workflow
 
 1. Make your changes
-2. Run `npm install` (if dependencies changed)
-3. Run `npm run build` (check for errors)
+2. Run `bun install` (if dependencies changed)
+3. Run `bun run build` (check for errors)
 4. Test your changes in the browser
-5. Run `npm run lint` (check for linting issues)
+5. Run `bun run lint` (check for linting issues)
 6. Commit and push

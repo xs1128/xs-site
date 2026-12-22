@@ -8,7 +8,7 @@ export type Json =
 
 // NOTE: Hand-maintained to match the public schema used by this read-only blog.
 // For a guaranteed-accurate version, regenerate with:
-//   npx supabase gen types typescript --project-id <ref> --schema public > src/types/database.ts
+//   bunx supabase gen types typescript --project-id <ref> --schema public > src/types/database.ts
 export type Database = {
   public: {
     Tables: {

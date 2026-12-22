@@ -7,21 +7,21 @@ navigation. It never submits the contact form.
 
 ## Run locally
 
-Use Node 22 or later. With the normal Supabase build environment configured:
+Use Bun 1.3 and Node 22 or later. With the normal Supabase build environment configured:
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run build
-npm run test:visual
+bun install --frozen-lockfile
+bunx playwright install chromium
+bun run build
+bun run test:visual
 ```
 
 Playwright starts and stops its own production server on port 3107. Keep that
-port free. `npm test` runs only the existing Vitest unit tests; `test:visual`
+port free. `bun run test` runs only the existing Vitest unit tests; `test:visual`
 runs the browser suite and creates Chromatic archives under `test-results/`.
 
 To upload the captured archives, supply `CHROMATIC_PROJECT_TOKEN` through your
-environment and run `npm run chromatic`. Never commit the token. Generated
+environment and run `bun run chromatic`. Never commit the token. Generated
 reports and archives are ignored by Git, lint, and formatting.
 
 ## GitHub Actions and review
@@ -32,7 +32,7 @@ when rendering-related files change:
 - Application source, including components, styles, hooks, fonts, shared types,
   and blog data helpers.
 - Public assets and visual tests/fixtures.
-- Dependencies, npm settings, Next.js/TypeScript/Playwright/Chromatic config,
+- Dependencies, lockfile, Next.js/TypeScript/Playwright/Chromatic config,
   and the Chromatic workflow itself.
 
 Documentation-only changes, API routes, the server-only contact rate limiter,

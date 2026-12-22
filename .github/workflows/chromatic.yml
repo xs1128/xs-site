@@ -15,7 +15,7 @@ on:
       - 'public/**'
       - 'tests/visual/**'
       - 'package.json'
-      - 'package-lock.json'
+      - 'bun.lock'
       - '.npmrc'
       - 'next.config.*'
       - 'next-env.d.ts'
@@ -34,7 +34,7 @@ on:
       - 'public/**'
       - 'tests/visual/**'
       - 'package.json'
-      - 'package-lock.json'
+      - 'bun.lock'
       - '.npmrc'
       - 'next.config.*'
       - 'next-env.d.ts'
@@ -65,17 +65,35 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # Next, Vitest and Playwright still run on Node.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      # Turbopack's work only. The rest of .next/cache holds Supabase responses.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache/turbopack
+          key: turbopack-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+          restore-keys: turbopack-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run build
       - name: Capture desktop and mobile visual tests
-        run: npm run test:visual
+        run: bun run test:visual
       - name: Publish to Chromatic
-        run: npm run chromatic
+        run: bun run chromatic
         env:
           CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           CHROMATIC_BRANCH: ${{ github.head_ref || github.ref_name }}
