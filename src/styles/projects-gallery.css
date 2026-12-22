@@ -312,8 +312,9 @@
   color: var(--color-text-on-dark);
 }
 .projects-panel[data-tone='light'] {
-  background: var(--color-terracotta);
-  color: var(--color-text-on-light);
+  background: var(--color-accent);
+  /* Charcoal alone is too faint for small text on the accent (3.6:1). */
+  color: color-mix(in srgb, var(--color-text-on-light) 50%, black);
 }
 .projects-panel h3 {
   height: 100%;
@@ -425,7 +426,7 @@
 .projects-panel[data-work='nthu-confession'] .projects-art {
   inset: auto var(--project-edge) auto auto;
   top: calc(50% - 32px);
-  width: min(44vw, 100svh - 176px);
+  width: min(41vw, 100svh - 176px);
   aspect-ratio: 964 / 952;
   translate: 0 -50%;
   overflow: visible;
@@ -493,6 +494,10 @@
 }
 .projects-banner .projects-art {
   left: 50%;
+}
+/* Its torn paper edge would show at the side. */
+.projects-banner [data-work='nthu-confession'] .projects-art__image {
+  scale: 1.05;
 }
 .projects-banner .projects-art::after {
   background: linear-gradient(90deg, var(--color-about-bg), transparent 45%);
