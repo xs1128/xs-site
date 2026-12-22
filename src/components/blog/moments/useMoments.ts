@@ -45,7 +45,10 @@ export function useMoments(): Moment[] | null {
       setMoments(shuffled(photos));
     }
 
-    fetchMoments();
+    // Phones mount the desktop panel for a moment while hydrating. Waiting a
+    // tick lets that copy leave without asking for photos.
+    const timer = setTimeout(fetchMoments);
+    return () => clearTimeout(timer);
   }, []);
 
   return moments;

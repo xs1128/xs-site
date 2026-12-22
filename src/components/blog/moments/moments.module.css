@@ -427,16 +427,6 @@
   cursor: pointer;
 }
 
-.chip .pile {
-  width: 24px;
-  height: 28px;
-}
-
-.chip .print {
-  border-width: 2px;
-  border-bottom-width: 5px;
-}
-
 .sheet.sheet {
   inset: auto 0 0;
   width: 100%;

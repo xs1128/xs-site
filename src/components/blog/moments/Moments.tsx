@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import type { Moment } from '@/types/post';
 import MomentDeck from './MomentDeck';
 import MomentImage from './MomentImage';
@@ -126,9 +126,13 @@ export function MomentsPanel({
   );
 }
 
-/** Phone: a small pile in a section header that opens a sheet. */
+/** Fetches only once the sheet is open, so phones pay for no unseen photos. */
+function SheetDeck() {
+  return <Deck moments={useMoments()} isActive />;
+}
+
+/** Phone: a button in a section header that opens a sheet. */
 export function MomentsButton() {
-  const moments = useMoments();
   const sheetRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -146,7 +150,7 @@ export function MomentsButton() {
         aria-haspopup="dialog"
         onClick={open}
       >
-        <Pile moments={moments} />
+        <Camera size={20} />
         Moments
       </button>
       <dialog
@@ -163,7 +167,7 @@ export function MomentsButton() {
       >
         <div className={styles.sheetBody}>
           <Header onClose={close} />
-          {isOpen && <Deck moments={moments} isActive />}
+          {isOpen && <SheetDeck />}
         </div>
       </dialog>
     </>
