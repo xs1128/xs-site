@@ -1,0 +1,358 @@
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: var(--paper);
+  animation: appear 240ms ease-out backwards;
+}
+
+.sky,
+.sea,
+.layer,
+.space {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sheet path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+
+/* The sun comes up behind the sea. Its halos breathe around it. */
+.sun {
+  animation: rise 1.5s var(--ease-out-quart) backwards;
+}
+
+.halo {
+  transform-origin: calc(50% - 45cqh) 37cqh;
+  animation:
+    bloom 1.2s 500ms var(--ease-out-quart) backwards,
+    breathe 2.6s 1.7s ease-in-out infinite alternate;
+}
+
+.planet {
+  animation: hang 1.3s 200ms var(--ease-out-back) backwards;
+}
+
+/* Clouds hang from above and swing on their strings. */
+.cloud {
+  position: absolute;
+  top: -43cqh;
+  left: calc(50% - 74cqh);
+  width: 33cqh;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  transform-origin: 48% 0;
+  animation:
+    lower 1.3s 250ms var(--ease-out-back) backwards,
+    swing 3.8s ease-in-out infinite alternate;
+}
+
+.cloud + .cloud {
+  top: -24cqh;
+  left: calc(50% + 6cqh);
+  width: 19cqh;
+  animation-duration: 1.3s, 3.1s;
+  animation-delay:
+    450ms,
+    -1.4s;
+}
+
+.cloud .curls,
+.cloud .asleep {
+  stroke: #754853;
+  stroke-width: 2.2;
+}
+
+.cloud .curls {
+  stroke: #dd9a78;
+}
+
+.cloud .awake {
+  fill: #754853;
+}
+
+/* Sheets of sea slide up into the frame one after another. */
+.layer {
+  animation: set 900ms var(--ease-out-quart) backwards;
+}
+
+.layer:nth-child(2) {
+  animation-delay: 60ms;
+}
+.layer:nth-child(3) {
+  animation-delay: 120ms;
+}
+.layer:nth-child(4) {
+  animation-delay: 180ms;
+}
+.layer:nth-child(5) {
+  animation-delay: 240ms;
+}
+.layer:nth-child(6) {
+  animation-delay: 300ms;
+}
+.layer:nth-child(7) {
+  animation-delay: 360ms;
+}
+.layer:nth-child(8) {
+  animation-delay: 420ms;
+}
+.layer:nth-child(9) {
+  animation-delay: 480ms;
+}
+
+.wave {
+  animation: rock 4s ease-in-out infinite alternate;
+}
+
+.voyage {
+  position: absolute;
+  top: 71cqh;
+  left: 8%;
+  animation: sail 26s linear infinite;
+}
+
+.boat {
+  display: block;
+  width: 11cqh;
+  transform-origin: 50% 90%;
+  animation: bob 1.9s ease-in-out infinite alternate;
+}
+
+.space {
+  perspective: var(--focal);
+  animation: appear 500ms 100ms ease-out backwards;
+}
+
+.cube {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  animation: turn var(--turn) linear infinite;
+}
+
+.side {
+  position: absolute;
+  top: calc(-1 * var(--half));
+  left: calc(-1 * var(--half));
+  width: calc(2 * var(--half));
+  height: calc(2 * var(--half));
+  outline: 1px solid rgb(251 243 228 / 55%);
+  outline-offset: -1px;
+  background: #1c2025;
+  backface-visibility: hidden;
+}
+
+.side:nth-child(even) {
+  background: #2a2f36;
+}
+
+.side svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.awake {
+  fill: var(--edge);
+  stroke: none;
+  opacity: 0;
+}
+
+.root[data-stage='awake'] .awake {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: open 420ms var(--ease-out-back) backwards;
+}
+
+.root[data-stage='awake'] .asleep {
+  opacity: 0;
+}
+
+.snores {
+  position: absolute;
+  top: 21cqh;
+  left: calc(50% + 21cqh);
+  font-family: var(--font-body, inherit);
+  font-size: 5.5cqh;
+  font-weight: 700;
+  line-height: 1;
+  color: #754853;
+  transition: opacity 200ms ease-out;
+}
+
+.snores span {
+  position: absolute;
+  opacity: 0;
+  animation: snore 2.7s 700ms linear infinite;
+}
+
+.snores span:nth-child(2) {
+  animation-delay: 1600ms;
+}
+.snores span:nth-child(3) {
+  animation-delay: 2500ms;
+}
+
+.root[data-stage='awake'] .snores {
+  opacity: 0;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .1 0 0 0 .9 -.3'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: 0.16;
+}
+
+/* Exits. The timings match EXIT_ANIMATION_MS. */
+.root[data-exit='melt'] {
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.root[data-exit='strike'] {
+  opacity: 0;
+  transition: opacity 250ms 620ms ease-out;
+}
+
+.root[data-exit='strike'] .sky,
+.root[data-exit='strike'] .sea {
+  transform: translateY(62cqh);
+  transition: transform 750ms var(--ease-in-out-soft);
+}
+
+.root[data-exit='strike'] .sky {
+  transform: translateY(-105cqh);
+}
+
+.root[data-exit='strike'] .grain {
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(45cqh);
+  }
+}
+
+@keyframes bloom {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hang {
+  from {
+    transform: translateY(-50cqh);
+  }
+}
+
+/* 'translate', so it adds to the swing's transform. */
+@keyframes lower {
+  from {
+    translate: 0 -60cqh;
+  }
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-2.2deg);
+  }
+  to {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes set {
+  from {
+    transform: translateY(60cqh);
+  }
+}
+
+@keyframes rock {
+  from {
+    transform: translate(calc(-1.6 * var(--sway)), calc(-1 * var(--sway)));
+  }
+  to {
+    transform: translate(calc(1.6 * var(--sway)), var(--sway));
+  }
+}
+
+@keyframes sail {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+@keyframes bob {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: translateY(-1cqh) rotate(6deg);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotateY(1turn);
+  }
+}
+
+@keyframes open {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes snore {
+  0% {
+    opacity: 0;
+    transform: translate(0, 3cqh) scale(0.4) rotate(-12deg);
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(9cqh, -13cqh) scale(1.15) rotate(14deg);
+  }
+}

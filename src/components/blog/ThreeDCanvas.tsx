@@ -5,15 +5,22 @@ import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
 import { Waves, Sparkles, Maximize2, X } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useBreakpoint';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import Tooltip from '@/components/blog/ui/Tooltip';
 import InteractiveScene from './scene/InteractiveScene';
-import ThreeDAssetPlaceholder from './ThreeDAssetPlaceholder';
+import { hasGpu } from './scene/gpu';
+import { CAMERA_FOV, PAPER, cameraDistance } from './scene/stage';
+import SceneSkeleton, { EXIT_ANIMATION_MS, SHOW_MS } from './SceneSkeleton';
 
 const RICH_SCENE_KEY = 'blog:rich-scene';
 const OVERLAY_Z = 10100;
 const EXIT_MS = 200;
 const READY_TIMEOUT_MS = 8000;
-const MIN_SKELETON_MS = 1000;
+const CANVAS_AFTER_MS = 120;
+/* The enlarged panel is nearly solid by now, so the show can start. */
+const PANEL_SETTLE_MS = 220;
+/* The cube opens its eyes before anything else happens. */
+const WAKE_MS = 520;
 
 const OVERLAY_CSS = `
 .scene-overlay {
@@ -69,30 +76,31 @@ const OVERLAY_CSS = `
   position: absolute;
   inset: 0;
   opacity: 0;
-  filter: blur(10px);
-  transition:
-    opacity 480ms var(--ease-out-quint),
-    filter 480ms var(--ease-out-quint);
+  pointer-events: none;
+}
+.scene-canvas-fade[data-seen="true"] {
+  opacity: 1;
 }
 .scene-canvas-fade[data-ready="true"] {
   opacity: 1;
-  filter: blur(0px);
+  pointer-events: auto;
 }
-.scene-canvas-fade[data-busy="true"],
-.scene-skeleton[data-busy="true"] {
-  transition-duration: 140ms;
+.scene-curtain {
+  position: absolute;
+  inset: 0;
+  background: ${PAPER.sky};
+  animation: scene-curtain 240ms ease-out backwards;
 }
-
+@keyframes scene-curtain {
+  from {
+    opacity: 0;
+  }
+}
 .scene-skeleton {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: 1;
-  transition: opacity 380ms var(--ease-out-quint);
-}
-.scene-skeleton[data-ready="true"] {
-  opacity: 0;
 }
 
 .scene-icon-btn {
@@ -116,9 +124,6 @@ const OVERLAY_CSS = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-canvas-fade {
-    filter: none;
-  }
   .scene-panel {
     transform: none;
   }
@@ -139,25 +144,53 @@ function iconButtonStyle(isDark: boolean): React.CSSProperties {
   };
 }
 
+/* The paper theatre always plays to its end, then the scene comes in. When the
+   box is resized or covered, the next showing starts from the top. */
 function SceneCanvas({
   isMobile,
   rich,
   active,
   busy = false,
+  covered = false,
 }: {
   isMobile: boolean;
   rich: boolean;
   active: boolean;
+  /** The box is changing size. */
   busy?: boolean;
+  /** Out of sight behind the enlarged panel, or in a panel still opening. */
+  covered?: boolean;
 }) {
+  const isStill = useReducedMotion();
+  const [hasCanvas, setHasCanvas] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
-  const [isMinElapsed, setIsMinElapsed] = useState(false);
+  // Held here because Canvas goes back to its `dpr` prop on every render.
+  const [pixelRatio, setPixelRatio] = useState<number | null>(null);
+  // Each showing has a number. These hold the last one to reach each step.
+  const [showing, setShowing] = useState(0);
+  const [played, setPlayed] = useState(-1);
+  const [awake, setAwake] = useState(-1);
+  const [cleared, setCleared] = useState(-1);
 
+  const isBlocked = busy || (covered && !isStill);
+  const [wasBlocked, setWasBlocked] = useState(isBlocked);
+  if (isBlocked !== wasBlocked) {
+    setWasBlocked(isBlocked);
+    if (isBlocked && played === showing) setShowing(showing + 1);
+  }
+
+  const isPlayed = played === showing;
+  const isWaking = isPlayed && isSceneReady && !isBlocked;
+  const isShowing = isWaking && awake === showing;
+  const isCleared = isShowing && cleared === showing;
+  const exit = rich ? 'melt' : 'strike';
+
+  // Starting WebGL blocks the page, so the theatre gets on screen first.
   useEffect(() => {
-    if (!active || isMinElapsed) return;
-    const timer = setTimeout(() => setIsMinElapsed(true), MIN_SKELETON_MS);
+    if (covered || hasCanvas) return;
+    const timer = setTimeout(() => setHasCanvas(true), CANVAS_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [active, isMinElapsed]);
+  }, [covered, hasCanvas]);
 
   useEffect(() => {
     if (!active || isSceneReady) return;
@@ -165,41 +198,73 @@ function SceneCanvas({
     return () => clearTimeout(timer);
   }, [active, isSceneReady]);
 
-  const isReady = isSceneReady && isMinElapsed;
-  const isShowing = isReady && !busy;
+  useEffect(() => {
+    if (!active || covered || isPlayed) return;
+    const timer = setTimeout(() => setPlayed(showing), isStill ? 0 : SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [active, covered, isPlayed, showing, isStill]);
+
+  useEffect(() => {
+    if (!isWaking) return;
+    const timer = setTimeout(() => setAwake(showing), isStill ? 0 : WAKE_MS);
+    return () => clearTimeout(timer);
+  }, [isWaking, showing, isStill]);
+
+  // The skeleton leaves the page once it is covered, so it stops animating.
+  useEffect(() => {
+    if (!isShowing) return;
+    const timer = setTimeout(
+      () => setCleared(showing),
+      EXIT_ANIMATION_MS[exit] + 50,
+    );
+    return () => clearTimeout(timer);
+  }, [isShowing, showing, exit]);
+
+  // Nothing is drawn behind the paper, except to load and to line up the swap.
+  const isDrawing = active && !isBlocked && (isPlayed || !isSceneReady);
 
   return (
     <div className="scene-stage">
       <div
         className="scene-canvas-fade"
         data-ready={isShowing}
-        data-busy={busy}
+        data-seen={showing > 0}
       >
-        <Canvas
-          camera={{
-            position: (isMobile ? [0, 0, 5] : [0, 0, 4]) as [
-              number,
-              number,
-              number,
-            ],
-            fov: 50,
-          }}
-          style={{ width: '100%', height: '100%', display: 'block' }}
-          resize={{ offsetSize: true }}
-          dpr={[1, isMobile ? 1.5 : 2]}
-          frameloop={active && !busy ? 'always' : 'never'}
-          gl={{ toneMappingExposure: rich ? 0.62 : 1 }}
-        >
-          <InteractiveScene
+        {hasCanvas && (
+          <Canvas
+            camera={{
+              position: [0, 0, cameraDistance(isMobile, rich)],
+              fov: CAMERA_FOV,
+            }}
+            style={{ width: '100%', height: '100%', display: 'block' }}
+            resize={{ offsetSize: true }}
+            dpr={pixelRatio ?? [1, isMobile || rich ? 1.5 : 2]}
+            frameloop={isDrawing ? 'demand' : 'never'}
+            // The rich scene smooths its own edges, after the lens effects.
+            gl={{ toneMappingExposure: rich ? 0.62 : 1, antialias: !rich }}
+          >
+            <InteractiveScene
+              isMobile={isMobile}
+              rich={rich}
+              isLive={isShowing}
+              onReady={() => setIsSceneReady(true)}
+              onPixelRatio={setPixelRatio}
+            />
+          </Canvas>
+        )}
+      </div>
+      {!isShowing && <div className="scene-curtain" />}
+      {!covered && !isCleared && (
+        <div className="scene-skeleton">
+          <SceneSkeleton
+            key={showing}
             isMobile={isMobile}
-            rich={rich}
-            onReady={() => setIsSceneReady(true)}
+            isReplay={showing > 0}
+            stage={isWaking ? 'awake' : 'asleep'}
+            exit={isShowing ? exit : undefined}
           />
-        </Canvas>
-      </div>
-      <div className="scene-skeleton" data-ready={isShowing} data-busy={busy}>
-        <ThreeDAssetPlaceholder isMobile={isMobile} />
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -216,10 +281,14 @@ export default function ThreeDCanvas({
   const [isPageVisible, setIsPageVisible] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [isSettled, setIsSettled] = useState(false);
+  // Software rendering needs seconds to start the sea, so without a GPU the
+  // visitor gets the plain scene until they ask for more.
   const [isRich, setIsRich] = useState(
     () =>
       typeof window === 'undefined' ||
-      window.localStorage.getItem(RICH_SCENE_KEY) !== 'off',
+      (window.localStorage.getItem(RICH_SCENE_KEY) ??
+        (hasGpu() ? 'on' : 'off')) !== 'off',
   );
 
   useEffect(() => {
@@ -242,7 +311,10 @@ export default function ThreeDCanvas({
 
   const close = useCallback(() => {
     setIsOpen(false);
-    closeTimer.current = setTimeout(() => setIsMounted(false), EXIT_MS);
+    closeTimer.current = setTimeout(() => {
+      setIsMounted(false);
+      setIsSettled(false);
+    }, EXIT_MS);
   }, []);
 
   const open = () => {
@@ -254,7 +326,11 @@ export default function ThreeDCanvas({
     if (!isMounted) return;
 
     const frame = requestAnimationFrame(() => setIsOpen(true));
-    return () => cancelAnimationFrame(frame);
+    const settle = setTimeout(() => setIsSettled(true), PANEL_SETTLE_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
+    };
   }, [isMounted]);
 
   useEffect(() => {
@@ -359,6 +435,7 @@ export default function ThreeDCanvas({
           rich={isRich}
           active={isOnscreen && isPageVisible && !isMounted}
           busy={isResizing}
+          covered={isMounted}
         />
       </div>
 
@@ -399,6 +476,7 @@ export default function ThreeDCanvas({
                 isMobile={isMobile}
                 rich={isRich}
                 active={isPageVisible}
+                covered={!isSettled}
               />
             </div>
           </div>,

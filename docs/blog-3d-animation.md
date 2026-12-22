@@ -15,8 +15,30 @@ The blog features an interactive 3D terminal cube built with React Three Fiber t
 ```
 src/components/blog/
 ├── ThreeDCanvas.tsx              # Canvas wrapper and layout
+├── SceneSkeleton.tsx             # Paper theatre shown while loading
 └── scene/
     ├── InteractiveScene.tsx      # Main 3D scene (lighting, particles, controls)
+    ├── stage.ts                  # Camera, colours and shapes shared by skeleton and scene
+    ├── gpu.ts                    # Tells a real graphics chip from software
+    ├── swell.ts                  # Shape of the sea, shared the same way
+    ├── ignition.ts               # Clock of the intro
+    ├── IntroDirector.tsx         # Runs that clock, pulls the camera back
+    ├── paperShader.ts            # The paper picture and the wet paint edge in GLSL
+    ├── CubeFace.tsx              # The awake face during the intro
+    ├── atmosphere.ts             # Owns the GPU resources and uniforms of the sky and sea
+    ├── skyShader.ts              # Sky GLSL: clouds, aurora, planet, moon, sun, meteors
+    ├── oceanShader.ts            # Sea GLSL: swell, reflections, foam, plankton
+    ├── palette.ts                # Sky colours by sun height
+    ├── createNoise.ts            # Noise and ripple textures
+    ├── SkyAndSea.tsx             # Sky dome and sea meshes
+    ├── FrameGovernor.tsx         # Decides when to draw and at how many pixels
+    ├── StarField.tsx             # Stars, hidden by clouds, planet and moon
+    ├── Constellation.tsx         # Sagittarius, with a tooltip
+    ├── CameraLens.tsx            # Glow, water on the glass, tone mapping
+    ├── lens.ts                   # The drops and the sheet of water
+    ├── rippleField.ts            # Simulated ripples around the cube
+    ├── Drips.tsx                 # Drops that fall off the cube
+    ├── Spray.tsx                 # Spray and bubbles when the camera meets the sea
     ├── TerminalCube.tsx          # The cube component
     ├── useTerminalStats.ts       # Data fetching hook
     └── createFaceTexture.ts      # Canvas texture helper
@@ -49,13 +71,9 @@ interface ThreeDCanvasProps {
 
 **Elements**:
 
-- **Background**: Solid vintage yellow color
-- **Background Particles**: 50 floating octahedrons with gentle animations
-- **Lighting**: Multi-source setup for room effect
-  - Ambient light for overall illumination
-  - Directional light from above (main light source)
-  - Point lights for fill and accent
-  - Hemisphere light for soft ambient fill
+- **Sky and sea** (`rich`): follow the visitor's clock: day, sunset, twilight, night
+- **Plain** (toggle off): solid cream background with room lighting
+- **Particles**: 50 floating octahedrons, glowing embers in the rich scene
 - **OrbitControls**: Camera controls for user interaction
   - Drag to rotate view
   - Scroll/pinch to zoom (min: 3, max: 10)
@@ -218,6 +236,38 @@ The 3D canvas is integrated into `BlogExpandedContent`:
 }
 ```
 
+## Sky and Sea
+
+- The costly sky (clouds, aurora, haze) is a panorama painted in 32 strips, one per frame. The scene blends between the two newest finished copies. The dome and the sea both read it, so the water always mirrors the sky on screen.
+- The panorama's alpha is how much sky shows through the clouds. Stars, sun and moon multiply by it.
+- Colours are linear HDR. `CameraLens` lets values above `THRESHOLD` glow, then tone maps.
+- The cube's reflection is a ray against one box in the sea shader, not a second render.
+- Ripples are simulated (`RippleField`): a height grid around the cube obeying the wave equation plus surface tension. Drips from the cube, the pointer and the camera add drops to it. Never fake a ring with a growing circle: it has one hoop, no cause and no interference.
+- Below the surface the dome turns into deep water, so the bottom face stays readable.
+- The camera is a real object in the water: `Atmosphere.meetSea` compares it with the swell. `SWELL` drives both the shader and that test. Crossing the surface splashes, and surfacing leaves drops on the lens for a few seconds.
+- Reduced motion freezes everything, skips the splash, and stops drawing once the scene has settled.
+
+### Loading and intro
+
+- The look is hand-made on purpose: cut paper, a sleeping cube, wet paint. No terminals, grids or neon here.
+- `SceneSkeleton` is DOM and SVG, placed by the scene's own camera maths (`stage.ts`, `swell.ts`). The scene starts as the same picture in WebGL, so the swap is invisible. Change a shape or colour there, never in one of the two.
+- Those two files must stay free of three.js, or the skeleton waits for the download it covers.
+- The cube's angle is always page time times `CUBE_TURN`, in both. The skeleton animates transform and opacity only, because compiling shaders blocks the main thread.
+- The theatre always plays in full (`SHOW_MS`, longer than its entrance) before the scene comes in: on load, when the panel is enlarged or closed, and when the box is resized. `SceneCanvas` numbers each showing; `Ignition.rewind` and `Atmosphere.rest` put the scene back to the paper picture, camera included.
+- `Ignition` then spreads paint from the cube over the sea and up the sky. Glow stays off until the paper is gone: paper is brighter than its threshold.
+- `paper()` undoes ACES for the paper colours, so they match their CSS. It assumes the exposure in `ThreeDCanvas`.
+- Reduced motion skips the intro.
+
+### Cost to visitors
+
+- Three.js downloads only once the scene's box is on screen (`SceneOnceVisible`).
+- Full speed while the pointer moves on the scene, 30 fps otherwise, nothing when it is off screen or the tab is hidden.
+- `FrameGovernor` cuts the pixel ratio when the GPU cannot keep up.
+- No GPU means the plain scene by default (`hasGpu`). The toggle still turns the sea on.
+- `Quality`: `high` on desktop, `light` on phones, `minimal` for software rendering (small panorama, half pixels, no lens effects).
+- Motion uses `delta`, never a fixed step per frame: the frame rate changes.
+- GLSL: never `pow()` a value that can go below zero. It gives NaN, and bloom spreads one bad pixel over the whole picture.
+
 ## Performance Considerations
 
 - **Textures**: Created once on mount, memoized to prevent recreation
@@ -230,9 +280,7 @@ The 3D canvas is integrated into `BlogExpandedContent`:
 ## Future Enhancements
 
 - Add more complex 3D objects/models (GLTFLoader)
-- Implement post-processing effects (bloom, depth of field)
 - Add particle systems around the cube
-- Custom shaders for advanced visual effects
 - Click face to navigate to related pages
 - Add sound effects on rotation
 - Performance optimization (LOD, instancing for many cubes)
@@ -269,7 +317,7 @@ The 3D canvas is integrated into `BlogExpandedContent`:
 Install required packages:
 
 ```bash
-npm install three@^0.183.2 @react-three/fiber@^9.5.0 @react-three/drei@^10.7.7
+bun add three@^0.183.2 @react-three/fiber@^9.5.0 @react-three/drei@^10.7.7
 ```
 
 TypeScript types are included with these packages.

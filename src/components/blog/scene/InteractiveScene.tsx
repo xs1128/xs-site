@@ -1,24 +1,35 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import type { RefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   Mesh,
   InstancedMesh,
   Object3D,
-  BackSide,
   AdditiveBlending,
   Color,
   Vector3,
 } from 'three';
-import { OrbitControls, Sky } from '@react-three/drei';
+import type { Group } from 'three';
+import { OrbitControls } from '@react-three/drei';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { colors } from '@/styles/blog/colors';
 import TerminalCube from './TerminalCube';
-import Ocean from './Ocean';
+import { Atmosphere, type Quality } from './atmosphere';
+import CameraLens from './CameraLens';
+import Drips from './Drips';
+import FrameGovernor from './FrameGovernor';
+import { isSoftwareRendered } from './gpu';
+import { Ignition } from './ignition';
+import IntroDirector from './IntroDirector';
+import { startZoom } from './stage';
+import SkyAndSea from './SkyAndSea';
+import Spray from './Spray';
 import StarField from './StarField';
 import Constellation from './Constellation';
 import { useTerminalStats } from './useTerminalStats';
-import { useSunPosition } from './useSunPosition';
+import { useSunPosition, type SunState } from './useSunPosition';
 
 type Particle = {
   x: number;
@@ -29,7 +40,7 @@ type Particle = {
 };
 
 const PARTICLE_COUNT = 50;
-const CELESTIAL_DISTANCE = 600;
+const EMBER = new Color(colors.accent).multiplyScalar(3.2);
 const SAGITTARIUS_AT = new Vector3(-376, 274, -651);
 
 // Decorative scatter, generated once at module load, so Math.random never
@@ -42,16 +53,21 @@ const PARTICLES: Particle[] = Array.from({ length: PARTICLE_COUNT }, () => ({
   offset: Math.random() * Math.PI * 2,
 }));
 
-function BackgroundParticles() {
+function BackgroundParticles({
+  glowing,
+  ignition,
+}: {
+  glowing: boolean;
+  ignition: Ignition;
+}) {
   const particlesRef = useRef<InstancedMesh>(null);
   const dummy = useRef<Object3D>(new Object3D());
-  const tick = useRef(0);
 
   useFrame((state) => {
     if (!particlesRef.current || !dummy.current) return;
-    if (tick.current++ % 2) return;
 
     const time = state.clock.getElapsedTime();
+    const { embers } = ignition;
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const particle = PARTICLES[i];
@@ -65,8 +81,10 @@ function BackgroundParticles() {
         particle.y + floatY,
         particle.z,
       );
+      // The intro throws them out of the cube.
+      dummy.current.position.multiplyScalar(embers);
       dummy.current.rotation.set(time * 0.1 + i * 0.1, time * 0.2 + i * 0.1, 0);
-      dummy.current.scale.set(0.1, 0.1, 0.1);
+      dummy.current.scale.setScalar(0.1 * embers);
       dummy.current.updateMatrix();
 
       particlesRef.current.setMatrixAt(i, dummy.current.matrix);
@@ -81,34 +99,18 @@ function BackgroundParticles() {
       args={[undefined, undefined, PARTICLE_COUNT]}
     >
       <octahedronGeometry args={[0.1, 0]} />
-      <meshLambertMaterial color={colors.accent} transparent opacity={0.3} />
+      {glowing ? (
+        <meshBasicMaterial
+          color={EMBER}
+          transparent
+          opacity={0.5}
+          depthWrite={false}
+          blending={AdditiveBlending}
+        />
+      ) : (
+        <meshLambertMaterial color={colors.accent} transparent opacity={0.3} />
+      )}
     </instancedMesh>
-  );
-}
-
-function Halo({
-  radius,
-  color,
-  opacity,
-}: {
-  radius: number;
-  color: string | Color;
-  opacity: number;
-}) {
-  return (
-    <mesh>
-      <sphereGeometry args={[radius, 16, 12]} />
-      <meshBasicMaterial
-        color={color}
-        transparent
-        opacity={opacity}
-        depthWrite={false}
-        side={BackSide}
-        blending={AdditiveBlending}
-        fog={false}
-        toneMapped={false}
-      />
-    </mesh>
   );
 }
 
@@ -159,124 +161,173 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+function MythicEnvironment({
+  sun,
+  cubeRef,
+  ignition,
+  isMobile,
+  isStill,
+  onPixelRatio,
+}: {
+  ignition: Ignition;
+  sun: SunState;
+  cubeRef: RefObject<Mesh | null>;
+  isMobile: boolean;
+  isStill: boolean;
+  onPixelRatio: (ratio: number) => void;
+}) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const quality = useMemo<Quality>(() => {
+    if (isSoftwareRendered(gl.getContext())) return 'minimal';
+    return isMobile ? 'light' : 'high';
+  }, [gl, isMobile]);
+  const isMinimal = quality === 'minimal';
+  const atmosphere = useMemo(
+    () => new Atmosphere(quality, ignition),
+    [quality, ignition],
+  );
+  useEffect(() => () => atmosphere.dispose(), [atmosphere]);
+  useEffect(() => {
+    atmosphere.setSun(sun);
+    if (!isStill) return;
+    // Nothing else would draw the new hour.
+    atmosphere.repaint();
+    invalidate();
+  }, [atmosphere, sun, isStill, invalidate]);
+  useEffect(() => {
+    if (isMinimal) onPixelRatio(0.5);
+  }, [isMinimal, onPixelRatio]);
+
+  // Starlight does not reach under water.
+  const starsRef = useRef<Group>(null);
+  const zodiacRef = useRef<Group>(null);
+  useFrame(() => {
+    if (zodiacRef.current)
+      zodiacRef.current.visible = ignition.uniform.value.y > 0.9;
+    if (starsRef.current)
+      starsRef.current.visible = atmosphere.submerged.value < 0.5;
+  });
+
+  const { night, daylight } = sun;
+  const light = useMemo(
+    () => ({
+      ambient: new Color('#FFFFFF').lerp(new Color('#8FA8D8'), night),
+      above: new Color('#BBDCF2').lerp(new Color('#4C6294'), night),
+      below: new Color('#4E7E96').lerp(new Color('#101B2E'), night),
+      key: new Color('#FFF6E0').lerp(new Color('#CBD8F5'), night),
+    }),
+    [night],
+  );
+
+  return (
+    <>
+      <SkyAndSea
+        atmosphere={atmosphere}
+        cubeRef={cubeRef}
+        isLight={quality !== 'high'}
+        isStill={isStill}
+      />
+      <Spray atmosphere={atmosphere} />
+      {!isStill && <Drips atmosphere={atmosphere} cubeRef={cubeRef} />}
+      {night > 0.02 && (
+        <group ref={starsRef}>
+          <StarField atmosphere={atmosphere} opacity={night} />
+          <group ref={zodiacRef}>
+            <Constellation
+              position={SAGITTARIUS_AT}
+              opacity={night}
+              occluders={[cubeRef]}
+            />
+          </group>
+        </group>
+      )}
+
+      <ambientLight
+        intensity={0.25 + daylight * 0.45 + night * 0.07}
+        color={light.ambient}
+      />
+      <hemisphereLight
+        args={[light.above, light.below, 0.5 + daylight * 0.6 + night * 0.2]}
+      />
+      <directionalLight
+        position={night > 0.5 ? sun.moonPosition : sun.sunPosition}
+        intensity={0.3 + daylight * 0.9 + night * 0.65}
+        color={light.key}
+      />
+
+      {!isMinimal && <CameraLens atmosphere={atmosphere} />}
+    </>
+  );
+}
+
 interface InteractiveSceneProps {
   isMobile?: boolean;
   rich?: boolean;
+  /** True once the skeleton starts to leave: the intro may run. */
+  isLive?: boolean;
   onReady?: () => void;
+  /** Asks for fewer pixels when the computer is slow. */
+  onPixelRatio: (ratio: number) => void;
 }
 
 export default function InteractiveScene({
   isMobile = false,
   rich = true,
+  isLive = true,
   onReady,
+  onPixelRatio,
 }: InteractiveSceneProps) {
   const stats = useTerminalStats();
   const cubeRef = useRef<Mesh>(null);
   const sun = useSunPosition();
-  const isNight = sun.isNight;
-  const fogColor = isNight ? '#0A1428' : '#7FA6CC';
-
-  const climb = Math.min(1, sun.daylight * 1.7);
-  const sunCore = useMemo(
-    () => new Color('#FF7A1E').lerp(new Color('#FFFBEA'), climb),
-    [climb],
-  );
-  const sunGlow = useMemo(
-    () => new Color('#FF4E12').lerp(new Color('#FFDC94'), climb),
-    [climb],
-  );
+  const isStill = useReducedMotion();
+  const ignition = useMemo(() => new Ignition(), []);
 
   return (
     <>
-      {!rich && <PlainEnvironment />}
+      <IntroDirector
+        ignition={ignition}
+        isLive={isLive}
+        isStill={isStill}
+        zoom={startZoom(isMobile, rich)}
+      />
 
-      {rich && (
-        <>
-          <color attach="background" args={[colors.background]} />
-          <fog attach="fog" args={[fogColor, 25, 190]} />
-
-          <Sky
-            sunPosition={sun.sunPosition}
-            turbidity={isNight ? 6 : 1.6 + climb * 1.2}
-            rayleigh={isNight ? 0.4 : 2.8 + climb * 1.1}
-            mieCoefficient={0.0025}
-            mieDirectionalG={0.94}
-          />
-          {sun.daylight < 0.25 && (
-            <>
-              <StarField opacity={1 - sun.daylight / 0.25} />
-              <Constellation
-                position={SAGITTARIUS_AT}
-                opacity={1 - sun.daylight / 0.25}
-                occluders={[cubeRef]}
-              />
-            </>
-          )}
-          {isNight ? (
-            <group
-              position={sun.moonPosition
-                .clone()
-                .multiplyScalar(CELESTIAL_DISTANCE)}
-            >
-              <mesh>
-                <sphereGeometry args={[9, 24, 16]} />
-                <meshBasicMaterial
-                  color="#FBFCFF"
-                  fog={false}
-                  toneMapped={false}
-                />
-              </mesh>
-              <Halo radius={13} color="#AFC4EC" opacity={0.22} />
-            </group>
-          ) : (
-            <group
-              position={sun.sunPosition
-                .clone()
-                .multiplyScalar(CELESTIAL_DISTANCE)}
-            >
-              <mesh>
-                <sphereGeometry args={[9, 24, 16]} />
-                <meshBasicMaterial
-                  color={sunCore}
-                  fog={false}
-                  toneMapped={false}
-                />
-              </mesh>
-              <Halo radius={13} color={sunGlow} opacity={0.22} />
-            </group>
-          )}
-
-          <Ocean daylight={sun.daylight} isMobile={isMobile} />
-
-          <ambientLight
-            intensity={isNight ? 0.32 : 0.25 + sun.daylight * 0.45}
-            color={isNight ? '#8FA8D8' : '#FFFFFF'}
-          />
-          <hemisphereLight
-            args={[
-              isNight ? '#4C6294' : '#BBDCF2',
-              isNight ? '#101B2E' : '#4E7E96',
-              isNight ? 0.7 : 0.5 + sun.daylight * 0.6,
-            ]}
-          />
-          <directionalLight
-            position={isNight ? sun.moonPosition : sun.sunPosition}
-            intensity={isNight ? 0.95 : 0.3 + sun.daylight * 0.9}
-            color={isNight ? '#CBD8F5' : '#FFF6E0'}
-          />
-        </>
+      {rich ? (
+        <MythicEnvironment
+          ignition={ignition}
+          sun={sun}
+          cubeRef={cubeRef}
+          isMobile={isMobile}
+          isStill={isStill}
+          onPixelRatio={onPixelRatio}
+        />
+      ) : (
+        <PlainEnvironment />
       )}
 
       {/* Background floating particles */}
-      <BackgroundParticles />
+      <BackgroundParticles glowing={rich} ignition={ignition} />
+
+      <FrameGovernor
+        ignition={ignition}
+        isStill={isStill}
+        onPixelRatio={onPixelRatio}
+      />
 
       <ReadySignal onReady={onReady} />
 
       {/* Terminal Cube - displays blog stats */}
-      <TerminalCube stats={stats} meshRef={cubeRef} />
+      <TerminalCube
+        stats={stats}
+        ignition={ignition}
+        meshRef={cubeRef}
+        isStill={isStill}
+      />
 
       {/* Camera controls for user interaction */}
       <OrbitControls
+        makeDefault
         enableZoom={true}
         enablePan={false}
         autoRotate={false}

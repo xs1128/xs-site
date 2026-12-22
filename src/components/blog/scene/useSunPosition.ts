@@ -10,40 +10,47 @@ const UPDATE_MS = 60_000;
 export interface SunState {
   sunPosition: Vector3;
   moonPosition: Vector3;
+  /** 1 at noon, 0 at the horizon, -1 at midnight. */
+  height: number;
+  /** 0 by day, 1 once twilight has gone. */
+  night: number;
   daylight: number;
-  isNight: boolean;
 }
 
-function arcVector(t: number, maxElevation: number): Vector3 {
-  const elevation = Math.sin(t * Math.PI) * maxElevation;
-  const theta = Math.PI + (t - 0.5) * 2 * AZIMUTH_HALF;
+function skyVector(elevation: number, swing: number): Vector3 {
   return new Vector3().setFromSphericalCoords(
     1,
     Math.PI / 2 - elevation,
-    theta,
+    Math.PI + swing * AZIMUTH_HALF,
   );
 }
 
 function computeSun(date: Date): SunState {
   const hours = date.getHours() + date.getMinutes() / 60;
   const isNight = hours < 6 || hours >= 18;
+  const t = isNight ? ((hours + 6) % 24) / 12 : (hours - 6) / 12;
+  const arc = Math.sin(t * Math.PI);
+  const swing = (t - 0.5) * 2;
 
   if (isNight) {
-    const t = ((((hours - 18) % 24) + 24) % 24) / 12;
+    // Below the horizon the sun waits where it set, then where it will rise,
+    // so twilight glows on the correct side.
+    const twilight = Math.min(1, Math.max(0, (arc - 0.04) / 0.36));
     return {
-      sunPosition: arcVector(t, -MAX_ELEVATION),
-      moonPosition: arcVector(t, MAX_ELEVATION),
+      sunPosition: skyVector(-arc * MAX_ELEVATION, t < 0.5 ? 1 : -1),
+      moonPosition: skyVector(arc * MAX_ELEVATION, swing),
+      height: -arc,
+      night: twilight * twilight * (3 - 2 * twilight),
       daylight: 0,
-      isNight: true,
     };
   }
 
-  const t = (hours - 6) / 12;
   return {
-    sunPosition: arcVector(t, MAX_ELEVATION),
-    moonPosition: arcVector(t, -MAX_ELEVATION),
-    daylight: Math.sin(t * Math.PI),
-    isNight: false,
+    sunPosition: skyVector(arc * MAX_ELEVATION, swing),
+    moonPosition: skyVector(-arc * MAX_ELEVATION, swing),
+    height: arc,
+    night: 0,
+    daylight: arc,
   };
 }
 

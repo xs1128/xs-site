@@ -1,26 +1,69 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useIsMobile } from '@/hooks/useBreakpoint';
 import SeriesGrid from './SeriesGrid';
-import ThreeDAssetPlaceholder from './ThreeDAssetPlaceholder';
+import SceneSkeleton from './SceneSkeleton';
 
-// Three.js (~hundreds of KB) is heavy and client-only. Code-split it so it
-// never ships in the initial bundle and only loads when this section mounts.
-const ThreeDCanvas = dynamic(() => import('./ThreeDCanvas'), {
-  ssr: false,
-  loading: () => (
+function ScenePlaceholder({
+  ref,
+  children,
+}: {
+  ref?: React.Ref<HTMLDivElement>;
+  children?: React.ReactNode;
+}) {
+  return (
     <div
+      ref={ref}
       style={{
         flex: 1,
         position: 'relative',
         minHeight: 0,
         overflow: 'hidden',
+        // Same frame as ThreeDCanvas, so nothing shifts when it arrives.
+        border: '1px solid rgba(0, 0, 0, 0.22)',
+        backgroundColor: 'var(--color-landing-bg)',
       }}
     >
-      <ThreeDAssetPlaceholder />
+      {children}
     </div>
-  ),
+  );
+}
+
+function LoadingScene() {
+  return (
+    <ScenePlaceholder>
+      <SceneSkeleton isMobile={useIsMobile()} />
+    </ScenePlaceholder>
+  );
+}
+
+const ThreeDCanvas = dynamic(() => import('./ThreeDCanvas'), {
+  ssr: false,
+  loading: () => <LoadingScene />,
 });
+
+// Three.js is about 260 KB, so it downloads only once its box is on screen.
+function SceneOnceVisible({ isResizing }: { isResizing: boolean }) {
+  const placeholder = useRef<HTMLDivElement>(null);
+  const [isWanted, setIsWanted] = useState(false);
+
+  useEffect(() => {
+    if (isWanted || !placeholder.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setIsWanted(true);
+    });
+    observer.observe(placeholder.current);
+    return () => observer.disconnect();
+  }, [isWanted]);
+
+  return isWanted ? (
+    <ThreeDCanvas isResizing={isResizing} />
+  ) : (
+    <ScenePlaceholder ref={placeholder} />
+  );
+}
 
 interface BlogExpandedContentProps {
   isSmallScreen?: boolean;
@@ -80,7 +123,7 @@ export default function BlogExpandedContent({
   return (
     <div style={containerStyle}>
       {/* Mobile: 3D Animation Section first, Desktop: Series first */}
-      {isSmallScreen && <ThreeDCanvas isResizing={isResizing} />}
+      {isSmallScreen && <SceneOnceVisible isResizing={isResizing} />}
 
       {/* Featured Series Section */}
       <div style={sectionStyle}>
@@ -91,7 +134,7 @@ export default function BlogExpandedContent({
       </div>
 
       {/* Desktop: 3D Animation Section second */}
-      {!isSmallScreen && <ThreeDCanvas isResizing={isResizing} />}
+      {!isSmallScreen && <SceneOnceVisible isResizing={isResizing} />}
     </div>
   );
 }

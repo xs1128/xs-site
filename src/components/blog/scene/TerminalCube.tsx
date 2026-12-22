@@ -1,22 +1,35 @@
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Mesh } from 'three';
+import { BoxGeometry, EdgesGeometry, LineSegments, Mesh } from 'three';
+import type { LineBasicMaterial, MeshPhongMaterial } from 'three';
 import {
   createFaceTexture,
   disposeTextures,
   type FaceTextConfig,
 } from './createFaceTexture';
+import CubeFace from './CubeFace';
+import type { Ignition } from './ignition';
+import { cubeAngle } from './stage';
 import type { TerminalStats } from './useTerminalStats';
 
 interface TerminalCubeProps {
   stats: TerminalStats;
+  ignition: Ignition;
   meshRef: RefObject<Mesh | null>;
+  isStill?: boolean;
 }
 
-export default function TerminalCube({ stats, meshRef }: TerminalCubeProps) {
+const noRaycast = () => null;
+
+export default function TerminalCube({
+  stats,
+  ignition,
+  meshRef,
+  isStill = false,
+}: TerminalCubeProps) {
   const {
     postCount,
     seriesCount,
@@ -72,11 +85,21 @@ export default function TerminalCube({ stats, meshRef }: TerminalCubeProps) {
     return () => disposeTextures(textures);
   }, [textures]);
 
-  // Gentle auto-rotation
+  const edges = useMemo(() => new EdgesGeometry(new BoxGeometry(2, 2, 2)), []);
+  useEffect(() => () => edges.dispose(), [edges]);
+  const wireRef = useRef<LineSegments>(null);
+
   useFrame(() => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y += 0.003;
-    }
+    const cube = meshRef.current;
+    const wire = wireRef.current;
+    if (!cube || !wire) return;
+    // Read off the clock, so it lines up with the skeleton's cube.
+    cube.rotation.y = isStill ? 0 : cubeAngle();
+
+    ignition.light(
+      cube.material as unknown as MeshPhongMaterial[],
+      wire.material as LineBasicMaterial,
+    );
   });
 
   return (
@@ -90,11 +113,15 @@ export default function TerminalCube({ stats, meshRef }: TerminalCubeProps) {
             map={texture}
             emissive="#FFFFFF"
             emissiveMap={texture}
-            emissiveIntensity={0.55}
+            emissiveIntensity={0}
             specular="#5A5A5A"
             shininess={45}
           />
         ))}
+        <CubeFace ignition={ignition} />
+        <lineSegments ref={wireRef} geometry={edges} raycast={noRaycast}>
+          <lineBasicMaterial transparent />
+        </lineSegments>
       </mesh>
     </>
   );

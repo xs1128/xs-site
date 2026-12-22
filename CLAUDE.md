@@ -18,6 +18,8 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - Blog components style through inline `style={{}}`, so their colours are `'var(--color-…)'` strings, not hexes — the vars resolve on `.blog-root`. Alpha variants use `color-mix(in srgb, var(--color-accent) N%, transparent)`; a hex with an alpha suffix can't take a var.
 - `blog.css` sets link colour with `.blog-root a` — specificity (0,1,1), which beats any bare class. Blog rules that recolour an anchor need the `.blog-root` prefix to win; module rules use two classes (`.footer .link`).
 - The blog `Footer` and `Tooltip` style through their own `footer.module.css` / `tooltip.module.css`, not `blog.css`, so `/projects` renders them without the blog sheet. `Footer` attaches the blog font variables itself.
+- The `/blog` scene's sky and sea are custom shaders sharing one `Atmosphere`; see `docs/blog-3d-animation.md` before editing the GLSL.
+- Random moment (`components/blog/moments/`) is a pile of photos that unfolds into a drifting line of clips and rope. A column from 768px up, a `<dialog>` sheet below. The line renders its photos twice to loop, so both halves must stay the same height: photo shapes live in `MomentDeck`, shared by both.
 - `src/styles/blog/colors.ts` is **WebGL only** — three.js materials need a literal, so `accent` and `background` are re-stated there. Nothing in the DOM may import it; keep the two values equal to `globals.css`.
 
 ## Components
