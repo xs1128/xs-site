@@ -55,14 +55,14 @@ const socialLinks: SocialLink[] = [
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
 
-  // Load avatar URL
+  // Nothing renders until the URL is known, so the default avatar is only
+  // downloaded when it is the one shown.
   useEffect(() => {
     async function loadAvatar() {
       const url = await getAvatarUrl();
-      // Use fallback image if no avatar is set
       setAvatarUrl(
         url ||
           'https://fopmnlxsudpgsdpaqrzd.supabase.co/storage/v1/object/public/blog-images/default-avatar.jpeg',
@@ -70,11 +70,6 @@ export default function Footer() {
     }
     loadAvatar();
   }, []);
-
-  // Ensure avatarUrl is never empty
-  const displayAvatarUrl =
-    avatarUrl ||
-    'https://fopmnlxsudpgsdpaqrzd.supabase.co/storage/v1/object/public/blog-images/default-avatar.jpeg';
 
   return (
     <footer
@@ -92,14 +87,16 @@ export default function Footer() {
               <div className={styles.avatarRow}>
                 {/* Profile picture */}
                 <div className={styles.avatar} data-loaded={avatarLoaded}>
-                  <Image
-                    src={displayAvatarUrl}
-                    alt="Profile avatar"
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    sizes="60px"
-                    onLoad={() => setAvatarLoaded(true)}
-                  />
+                  {avatarUrl && (
+                    <Image
+                      src={avatarUrl}
+                      alt="Profile avatar"
+                      fill
+                      style={{ objectFit: 'cover' }}
+                      sizes="60px"
+                      onLoad={() => setAvatarLoaded(true)}
+                    />
+                  )}
                 </div>
                 <div className={styles.name}>xs</div>
               </div>
