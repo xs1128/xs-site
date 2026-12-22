@@ -18,6 +18,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 - Blog components style through inline `style={{}}`, so their colours are `'var(--color-…)'` strings, not hexes — the vars resolve on `.blog-root`. Alpha variants use `color-mix(in srgb, var(--color-accent) N%, transparent)`; a hex with an alpha suffix can't take a var.
 - `blog.css` sets link colour with `.blog-root a` — specificity (0,1,1), which beats any bare class. Blog rules that recolour an anchor need the `.blog-root` prefix to win; module rules use two classes (`.footer .link`).
 - The blog `Footer` and `Tooltip` style through their own `footer.module.css` / `tooltip.module.css`, not `blog.css`, so `/projects` renders them without the blog sheet. `Footer` attaches the blog font variables itself.
+- The footer reads its avatar with a plain `fetch` (`supabase/settings.ts`). Don't import the Supabase client there: it adds 66 KB gzipped to `/projects`.
 - The `/blog` scene's sky and sea are custom shaders sharing one `Atmosphere`; see `docs/blog-3d-animation.md` before editing the GLSL.
 - Random moment (`components/blog/moments/`) is a pile of photos that unfolds into a drifting line of clips and rope. A column from 768px up, a `<dialog>` sheet below. The line renders its photos twice to loop, so both halves must stay the same height: photo shapes live in `MomentDeck`, shared by both.
 - `src/styles/blog/colors.ts` is **WebGL only** — three.js materials need a literal, so `accent` and `background` are re-stated there. Nothing in the DOM may import it; keep the two values equal to `globals.css`.
@@ -53,7 +54,7 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 
 - `CardScene.tsx` — cream-card 3D tilt. About expertise is numbered pillars now.
 - `src/components/seo/BreadcrumbSchema.tsx` and the whole `seo/` dir. A one-page site has no breadcrumb trail, and its items were `#about` / `#contact` fragments, which are not pages. Earned no rich result. `Person` in `layout.tsx` is the only structured data now.
-- ~~`three`, `@react-three/fiber`, `@react-three/drei` — uninstalled~~ — reinstated by the blog merge. They render the `/blog` terminal cube only; nothing under `/` uses WebGL.
+- ~~`three`, `@react-three/fiber`, `@react-three/drei` — uninstalled~~ — reinstated by the blog merge. They render the `/blog` terminal cube only; nothing under `/` uses WebGL, and `/projects` has its own small shader without them.
 - `NameDisplay`'s name/initials toggle and its `onToggle`/`showInitials`/`isFading`/`isSmallScreen` props; it takes only `containerRef`. Check why it was disabled before "fixing" it back.
 - `ContactSection`'s `onOpenNav` prop.
 - `VisitorCount.tsx`, the site's own `src/app/api/visits/route.ts` and the `.contact-section__visits*` rules. (`/blog/api/visits` is a different route, still live, feeding the blog's terminal cube.) A visit counter under the social icons broke the footer's rhythm. GoatCounter still records; read the numbers at `xsooi.goatcounter.com`. The route existed only to dodge content blockers for that display.
@@ -72,22 +73,30 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 
 ## Projects
 
-- `/projects` is the gallery (`ProjectsGallery`); `/projects/[slug]` is one page per `works` entry in `src/lib/projects.ts`. `projects` is the subset with a scroll story (`ProjectPanel`): Homelab (`MacMiniArtwork`) and Portfolio & Blog (`SiteArtwork`). Each story's closing text lives in its `ending` field.
+- `/projects` is the gallery (`ProjectsGallery`); `/projects/[slug]` is one page per `works` entry in `src/lib/projects.ts`. Rows are plain links to those pages. Don't bring back the panel that opened inside the gallery: it repeated the page, had no URL and broke the back button.
+- `WorkIndex` is the list: names left, one shared picture right, all three in one view. Each picture sits inside its link but is placed against `.projects-index`, so rows and links must stay unpositioned above 640px. Phones show it as a thumbnail in the row. No big covers, carousel or pointer tilt.
+- `ProjectTabs` is pinned on every project page: top centre, or the bottom at 960px and below, where the nav fills the top. It records the project seen last (`lib/last-project.ts`) so the list reopens on that picture; without it the page's picture shrinks into a hidden one.
+- An entry with a `caseStudy` (Homelab, NTHU Confession) is professional work: a big row with a real result, a picture hero, then facts and Problem / What I did / Result (`WorkDetails`). One without (Portfolio & Blog) is a showcase: a smaller row, and a page that opens on its drawing with few words. Results must be true and checkable: no invented numbers.
+- `projects` is the subset with a scroll story (`ProjectPanel`): Homelab (`MacMiniArtwork`) and Portfolio & Blog (`SiteArtwork`). Each story's closing text lives in its `ending` field.
+- The chosen picture grows into its page's hero: `ProjectArt` gives both the same `<ViewTransition>` name. All its crops share one `sizes` value so the browser reuses the file; a different one shows a blank frame mid-move. Browser back and forward don't animate (React skips them).
+- `<html data-scroll-behavior="smooth">` lets Next jump, not glide, on route changes. The gallery sets `scroll-behavior: smooth`.
+- Text on these pages uses the `--text-*` scale in `globals.css`. Don't track big type tighter than `-0.035em`: the letters touch. The live status panel keeps its own sizes.
 - Portfolio and Blog are one entry (slug `portfolio`); `next.config.ts` 308s `/projects/blog` to it. Don't split them again without removing that redirect.
 - Story drawings share one recipe: flat parts drawn on a page, laid into an isometric `matrix(...)` plane, moved by per-part keyframes on the `--project-scene` view timeline. Each moving part (and the logos, labels and ring) is its own `Layer`: a small `<svg>` in an HTML box, so the compositor moves it. Never animate shapes inside one big SVG; Chrome repaints the whole drawing every frame. Keyframe offsets are drawing units (`var(--unit)`), and a layer's box is the part's fill-box, so rotations pivot where they did. `partMotion` in `ProjectScene` mirrors those keyframes for browsers without scroll timelines, so change both together. The story camera (zoom and pan) is off in the phone layout (≤960px portrait): it is aimed at the desktop drawing.
 - The Mac mini's app logos (`[data-app]`) are local copies in `public/projects/apps/` (Jellyfin from dashboard-icons, the rest from the homelab dashboard). They sit behind the chassis and only move, never fade, so the case hides them when shut. `mini-app` keyframes and the `data-app` branch in `ProjectScene` share timing.
-- Covers are portrait by `aspect-ratio: 3 / 4`; the label sits in flow above the title area and the title is capped at `max-height: 100%`, so long titles wrap into a second column instead of reaching the label.
-- The gallery ends with `SunField`: a fixed mellow yellow sun on charcoal whose beam follows the pointer (or a tap) and lights hidden notes. The beam is an HTML box with a soft conic mask, turned on the compositor; its notes counter-turn. No SVG blur: it repainted every turn on phones. Each note has `wide` and `narrow` spots; phones crop the sides, so keep `narrow` within x 320-880. It replaced the drag-and-flip letter box.
+- The gallery ends with `ContactCallout` beside a small `SunField`: a fixed mellow yellow sun on charcoal whose beam follows the pointer (or a tap) and lights hidden notes. The beam is an HTML box with a soft conic mask, turned on the compositor; its notes counter-turn. No SVG blur: it repainted every turn on phones. Phones crop the sides, so keep notes within x 310-890, and the first one centred over the sun, where the resting beam shows it whole. It replaced the drag-and-flip letter box.
 - Lenis (`ProjectScroll`) runs on the detail pages only, not the gallery. It runs frames only while easing: anything new that starts a Lenis scroll must call `wake`.
 - The projects menu button is pinned (`position: fixed`) and `ProjectNavigation` picks its `data-tone` from the background behind it, skipping the nav bar itself. Its menu links to `#selected-work` and `#made-to-play`.
-- Outer sections pad with `--project-edge` (the gutter, growing past 1760px so content stays within 1600px). Panels nested inside them keep `--project-gutter`; giving them the edge would double the inset.
+- Outer sections pad with `--project-edge` (the gutter, growing past 1760px so content stays within 1600px). Story panels pad themselves with `--project-gutter`, and `.projects-detail__story` adds the rest of the edge.
 - `/api/homelab/status` merges `homelab.xsooi.com/api/uptime` (machine boot time, per-app 24h uptime and response time) by service name. That feed is optional: a failure or bad entry drops the numbers, never the status.
+- That route is cached at the edge for 30s (`s-maxage`), so open tabs share one check. Errors stay `no-store`.
+- `artSizes` in `ProjectArt` derives the image `sizes` from each cover's `width`/`height` in `projects.ts`. The crop draws wide art far wider than its box, so keep those numbers true to the file.
 - A `liveUrl` starting with `/` is internal and opens in the same tab.
-- Loading states are shimmer skeletons on the global `shimmer` keyframes: the Homelab status list, the lazily loaded story, cover images and the footer avatar (`data-loaded`). The sculpture's fallback is its first frame projected in JS with the shader's maths, so changing the shader's angles, tilt or scale means updating `FALLBACK_DOTS` too.
-- Phone hero: the Explore row shares a line with the sculpture controls (`bottom: 43px` centres it on their box). Below 345px there is no room, so the copy sits above them. Below 300px (split-screen, zoomed phones) gutters drop to 12px and the nav hides its label visually.
-- `.projects-collection__list` and `.projects-details-reveal` are grids with `minmax(0, 1fr)` columns. An implicit `auto` column grows to the widest content and pushes the page sideways on narrow screens.
-- `instagram` stats on a `Work` are hand-copied from the public profile (no API: the Graph API account is suspended). Update `asOf` with the numbers.
-- `WorkGallery`'s close holds the reveal's bottom edge, pinned no lower than the viewport and never above the gallery, then scrolls up only. Without the pin, the top Close button dragged the page to the hero.
+- Loading states are shimmer skeletons on the global `shimmer` keyframes: the Homelab status list, cover images and the footer avatar (`data-loaded`).
+- The hero's backdrop is `SandGarden`: raked, grainy sand parting around a matte X and S (no highlights) from the site icon, drawn in one WebGL pass (`SandRenderer`). It is still until touched, smooths back after, and draws no frames at rest. The one exception is a fingertip that draws a short groove every 10 seconds (never under reduced motion). Pressing the sand or any key ends it for good: WCAG 2.2.2 wants a way to stop motion that repeats. Touching it moves real sand on a CPU height grid (`sand-grid.ts`): a tip digs, the sand banks up beside it, steep piles slide, then it levels out. Never warp the raked lines or grains instead: stretched grains look like hair. The shader reads the grid per vertex, with no float textures, so it runs on any phone. The letters' outlines live in `sand-mark.ts` (traced from `public/icon.png`; retrace if the icon changes), which works out their relief, shadow and the lines' flow once at load. The letters are painted, and each has an invisible `.projects-sand__letter` handle. Only a held letter pushes the other; two that both collide can block each other from getting home, and the frames would never stop. Under reduced motion it is a still picture. Without WebGL the hero is plain charcoal.
+- The relief is lower behind the hero text (`relief()` in the shader). Move the text and that has to move too, with `markHome`.
+- `.projects-collection__list` is a grid with `minmax(0, 1fr)` columns. An implicit `auto` column grows to the widest content and pushes the page sideways on narrow screens.
+- The `confession` numbers in `projects.ts` are hand-copied from the public profile (no API: the Graph API account is suspended). Update `asOf` with the numbers.
 
 ## Env vars
 
@@ -107,6 +116,8 @@ Hard rules and gotchas for agents editing this repo. Stack/setup/features: READM
 ## SEO surfaces — keep in sync when sections change
 
 `layout.tsx` metadata + JSON-LD `Person`, `sitemap.ts` (`/`, `/projects`, one `/projects/<slug>` per `works` entry; no fragments), `robots.ts`.
+
+Project pages build their OpenGraph and Twitter tags with `shareMetadata` (`src/lib/share-metadata.ts`). Next merges metadata shallowly, so a page that sets `openGraph` alone keeps the home page's Twitter card.
 
 ## Fonts
 

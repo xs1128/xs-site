@@ -43,6 +43,14 @@
   --spacing-header-side-desktop: 5vw;
   --spacing-header-side-mobile: 4vw;
 
+  /* Projects type scale. The hero title is the only size outside it. */
+  --text-caption: 14px;
+  --text-body: 17px;
+  --text-lead: 22px;
+  --text-intro: clamp(24px, 2vw, 28px);
+  --text-title: clamp(28px, 3vw, 44px);
+  --text-heading: clamp(44px, 7vw, 104px);
+
   /* Breakpoints */
   --breakpoint-small: 640px;
 

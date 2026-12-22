@@ -19,18 +19,16 @@ const partMotion: Record<string, [number, number]> = {
 
 export interface ProjectSceneProps {
   labelledBy: string;
-  header: ReactNode;
   artwork: ReactNode;
   caption?: ReactNode;
-  kind?: 'intro' | 'apps' | 'access' | 'layers';
+  kind: 'access' | 'layers';
 }
 
 export function ProjectScene({
   labelledBy,
-  header,
   artwork,
   caption,
-  kind = 'intro',
+  kind,
 }: ProjectSceneProps) {
   const sceneRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -77,16 +75,11 @@ export function ProjectScene({
         Math.max(0, ((sticky ? 0 : innerHeight) - top) / travel),
       );
 
-      // Move from the whole scene to a close-up of the Mac mini.
+      // Ease in towards the drawing, as the access-camera keyframes do.
       // Transform updates avoid React renders.
-      const zoom = kind === 'intro' ? 1.4 : 0.25;
-      const tilt = kind === 'intro' ? -9 : kind === 'apps' ? -3 : 0;
-      const x = kind === 'intro' ? -80 : kind === 'apps' ? -50 : -20;
-      const y = kind === 'intro' ? -32 : kind === 'apps' ? -18 : -12;
-      const scale = kind === 'access' || kind === 'layers' ? 0.2 : zoom;
       image.style.transform =
         sticky && !portrait.matches
-          ? `translate(${x * progress}px, ${y * progress}px) scale(${1 + scale * progress}) rotate(${tilt * progress}deg)`
+          ? `translate(${-20 * progress}px, ${-12 * progress}px) scale(${1 + 0.2 * progress})`
           : '';
       const open = Math.max(
         0,
@@ -128,7 +121,7 @@ export function ProjectScene({
       window.removeEventListener('resize', schedule);
       preference.removeEventListener('change', schedule);
     };
-  }, [kind]);
+  }, []);
 
   return (
     <section
@@ -137,11 +130,7 @@ export function ProjectScene({
       data-kind={kind}
       aria-labelledby={labelledBy}
     >
-      <div
-        ref={panelRef}
-        className={kind === 'intro' ? styles.panel : styles.storyPanel}
-      >
-        {header}
+      <div ref={panelRef} className={styles.storyPanel}>
         <figure className={styles.frame}>
           <div ref={artworkRef} className={styles.artwork}>
             {artwork}

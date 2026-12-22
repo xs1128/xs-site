@@ -35,12 +35,12 @@ function flushFrames() {
   act(() => pending.forEach((callback) => callback(0)));
 }
 
-function renderScene(kind: 'intro' | 'access' = 'intro') {
+function renderScene() {
   const result = render(
     <ProjectScene
       labelledBy="homelab"
-      kind={kind}
-      header={<h2 id="homelab">Homelab</h2>}
+      kind="access"
+      caption={<h2 id="homelab">Homelab</h2>}
       artwork={
         <svg data-testid="illustration">
           <g data-part="lid" />
@@ -75,7 +75,7 @@ function renderScene(kind: 'intro' | 'access' = 'intro') {
 
 describe('ProjectScene', () => {
   it('curves the fallback layers in both directions and reassembles them', () => {
-    const { artwork, scrollTo } = renderScene('access');
+    const { artwork, scrollTo } = renderScene();
     const lid = artwork.querySelector<SVGElement>('[data-part="lid"]')!;
     const power = artwork.querySelector<SVGElement>('[data-part="power"]')!;
     const closed = lid.style.transform;
@@ -111,26 +111,18 @@ describe('ProjectScene', () => {
 
   it('keeps the illustration visible before scrolling', () => {
     const { artwork } = renderScene();
-    expect(artwork.style.transform).toBe(
-      'translate(0px, 0px) scale(1) rotate(0deg)',
-    );
+    expect(artwork.style.transform).toBe('translate(0px, 0px) scale(1)');
     expect(screen.getByRole('heading', { name: 'Homelab' })).toBeDefined();
   });
 
   it('moves proportionally and clamps at both ends of the scene', () => {
     const { artwork, scrollTo } = renderScene();
     scrollTo(200);
-    expect(artwork.style.transform).toBe(
-      'translate(-40px, -16px) scale(1.7) rotate(-4.5deg)',
-    );
+    expect(artwork.style.transform).toBe('translate(-10px, -6px) scale(1.1)');
     scrollTo(4000);
-    expect(artwork.style.transform).toBe(
-      'translate(-80px, -32px) scale(2.4) rotate(-9deg)',
-    );
+    expect(artwork.style.transform).toBe('translate(-20px, -12px) scale(1.2)');
     scrollTo(-200);
-    expect(artwork.style.transform).toBe(
-      'translate(0px, 0px) scale(1) rotate(0deg)',
-    );
+    expect(artwork.style.transform).toBe('translate(0px, 0px) scale(1)');
   });
 
   it('coalesces scroll events, including when a frame ID is zero', () => {
@@ -155,9 +147,7 @@ describe('ProjectScene', () => {
     reducedMotion = false;
     act(() => preferenceChanged());
     flushFrames();
-    expect(artwork.style.transform).toBe(
-      'translate(-80px, -32px) scale(2.4) rotate(-9deg)',
-    );
+    expect(artwork.style.transform).toBe('translate(-20px, -12px) scale(1.2)');
   });
 
   it('cancels a pending frame on unmount', () => {

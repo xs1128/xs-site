@@ -207,8 +207,9 @@ export function HomelabStatus() {
                 id="homelab-apps"
                 data-expanded={expanded}
               >
-                <nav
+                <div
                   className={styles.filters}
+                  role="group"
                   aria-label="Filter homelab apps"
                 >
                   {categories.map((item) => (
@@ -221,7 +222,7 @@ export function HomelabStatus() {
                       {item}
                     </button>
                   ))}
-                </nav>
+                </div>
                 <select
                   className={styles.categorySelect}
                   aria-label="Filter homelab apps"
@@ -236,7 +237,7 @@ export function HomelabStatus() {
                   className={styles.services}
                   data-wide={visible.length > 21}
                 >
-                  {visible.map((service) => (
+                  {visible.map((service, index) => (
                     <article key={service.name} className={styles.service}>
                       <a
                         className={styles.serviceLink}
@@ -244,6 +245,7 @@ export function HomelabStatus() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${service.name}${service.access === 'Tailscale' ? ' (requires Tailscale)' : ''} (opens in a new tab)`}
+                        aria-describedby={`homelab-app-${index} homelab-app-${index}-about`}
                         title={service.description}
                       >
                         <ServiceLogo
@@ -251,6 +253,9 @@ export function HomelabStatus() {
                           logo={service.logo}
                           icon={service.icon}
                         />
+                        <span id={`homelab-app-${index}-about`} hidden>
+                          {service.description}
+                        </span>
                         <div className={styles.serviceCopy}>
                           <div className={styles.serviceName}>
                             <h4>
@@ -268,6 +273,7 @@ export function HomelabStatus() {
                             )}
                           </div>
                           <span
+                            id={`homelab-app-${index}`}
                             className={styles.badge}
                             data-tone={
                               historical

@@ -1,130 +1,101 @@
-'use client';
+import { ArrowUpRight } from 'lucide-react';
+import type { CaseStudy, Work } from '@/lib/projects';
+import { ProjectArt } from './ProjectArt';
 
-import dynamic from 'next/dynamic';
-import { ArrowUpRight, X } from 'lucide-react';
-import { projects, type Work } from '@/lib/projects';
+function ExternalLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      {...(href.startsWith('/')
+        ? {}
+        : { target: '_blank', rel: 'noopener noreferrer' })}
+      className="projects-text-link"
+    >
+      <span className="hover-underline">{label}</span>
+      <ArrowUpRight size={20} aria-hidden="true" />
+    </a>
+  );
+}
 
-const ProjectPanel = dynamic(
-  () => import('./ProjectPanel').then((module) => module.ProjectPanel),
-  {
-    loading: () => (
-      <div className="projects-work__loading" role="status">
-        <span className="projects-visually-hidden">Opening the story…</span>
-        <span className="projects-skeleton projects-skeleton--title" />
-        <span className="projects-skeleton projects-skeleton--line" />
-        <span className="projects-skeleton projects-skeleton--line" />
-        <span className="projects-skeleton projects-skeleton--frame" />
-      </div>
-    ),
-  },
-);
+export interface WorkLinksProps {
+  work: Work;
+}
+
+export function WorkLinks({ work }: WorkLinksProps) {
+  return (
+    <div className="projects-work__links">
+      <ExternalLink
+        href={work.liveUrl}
+        label={work.liveLabel ?? `Visit ${work.title}`}
+      />
+      {work.instagram && (
+        <ExternalLink
+          href={`https://www.instagram.com/${work.instagram}/`}
+          label={`Follow @${work.instagram}`}
+        />
+      )}
+      {work.repositoryUrl && (
+        <ExternalLink href={work.repositoryUrl} label="View source" />
+      )}
+    </div>
+  );
+}
 
 export interface WorkDetailsProps {
   work: Work;
-  onClose?: (animate: boolean) => void;
+  caseStudy: CaseStudy;
 }
 
-export function WorkDetails({ work, onClose }: WorkDetailsProps) {
-  const project = projects.find((item) => item.slug === work.slug);
+export function WorkDetails({ work, caseStudy }: WorkDetailsProps) {
   return (
-    <section
-      id={`details-${work.slug}`}
-      className="projects-work"
-      aria-label={`${work.title} details`}
-    >
-      <div className="projects-work__intro">
-        <p className="projects-work__label">{work.category}</p>
-        {onClose && (
-          <button
-            type="button"
-            className="projects-work__close"
-            aria-label={`Close ${work.title}`}
-            onClick={(event) => onClose(event.detail > 0)}
-          >
-            <X size={20} aria-hidden="true" /> Close
-          </button>
-        )}
-        {work.instagram && (
-          <div className="projects-work__social">
-            <dl className="projects-work__stats">
-              <div>
-                <dt>Posts</dt>
-                <dd>{work.instagram.posts.toLocaleString('en-US')}</dd>
-              </div>
-              <div>
-                <dt>Followers</dt>
-                <dd>{work.instagram.followers.toLocaleString('en-US')}</dd>
-              </div>
-            </dl>
-            <a
-              href={`https://www.instagram.com/${work.instagram.handle}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="projects-text-link projects-work__instagram"
-              aria-label={`Follow @${work.instagram.handle} on Instagram (opens in a new tab)`}
-            >
-              <span className="hover-underline">
-                Follow @{work.instagram.handle}
-              </span>
-              <ArrowUpRight size={24} aria-hidden="true" />
-            </a>
-            <p className="projects-work__as-of">As of {work.instagram.asOf}</p>
+    <>
+      <header className="projects-detail__hero">
+        <ProjectArt project={work} fetchPriority="high" />
+        <div className="projects-detail__intro">
+          <h1 className="projects-detail__title">
+            {work.title}
+            <span>.</span>
+          </h1>
+          <p>{work.description}</p>
+        </div>
+      </header>
+      <section className="projects-work" aria-label={`${work.title} details`}>
+        <dl className="projects-work__facts">
+          <div>
+            <dt>Focus</dt>
+            <dd>{caseStudy.category}</dd>
           </div>
-        )}
-        <p className="projects-work__summary">{work.description}</p>
-        <div className="projects-work__built">
-          <h4>What I built</h4>
-          <ul>
-            {work.highlights.map((highlight) => (
-              <li key={highlight}>{highlight}</li>
-            ))}
-          </ul>
+          <div>
+            <dt>Built with</dt>
+            <dd>{caseStudy.stack.join(', ')}</dd>
+          </div>
+          <div>
+            <dt>See it</dt>
+            <dd>
+              <WorkLinks work={work} />
+            </dd>
+          </div>
+        </dl>
+        <div className="projects-work__case">
+          <div>
+            <h2>Problem</h2>
+            <p>{caseStudy.problem}</p>
+          </div>
+          <div>
+            <h2>What I did</h2>
+            <ul>
+              {caseStudy.highlights.map((highlight) => (
+                <li key={highlight}>{highlight}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2>Result</h2>
+            <p className="projects-work__result">{caseStudy.result.headline}</p>
+            <p>{caseStudy.result.body}</p>
+          </div>
         </div>
-        <div className="projects-work__stack" aria-label="Technologies">
-          {work.stack.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
-        </div>
-        <div className="projects-work__links">
-          <a
-            href={work.liveUrl}
-            {...(work.liveUrl.startsWith('/')
-              ? {}
-              : { target: '_blank', rel: 'noopener noreferrer' })}
-            className="projects-text-link"
-          >
-            <span className="hover-underline">
-              {work.liveLabel ?? `Visit ${work.title}`}
-            </span>
-            <ArrowUpRight size={22} aria-hidden="true" />
-          </a>
-          {work.repositoryUrl && (
-            <a
-              href={work.repositoryUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="projects-text-link"
-            >
-              <span className="hover-underline">View source</span>
-              <ArrowUpRight size={22} aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      </div>
-      {project && (
-        <div className="projects-work__story">
-          <ProjectPanel project={project} />
-        </div>
-      )}
-      {onClose && (
-        <button
-          type="button"
-          className="projects-work__close projects-work__back"
-          onClick={(event) => onClose(event.detail > 0)}
-        >
-          <X size={20} aria-hidden="true" /> Back to the gallery
-        </button>
-      )}
-    </section>
+      </section>
+    </>
   );
 }

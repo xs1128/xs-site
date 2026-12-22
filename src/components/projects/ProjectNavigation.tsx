@@ -6,7 +6,8 @@ import { ArrowLeft, Menu } from 'lucide-react';
 import { FullScreenNav } from '@/components/navigation/FullScreenNav';
 
 // Charcoal surfaces the pinned menu button can sit over.
-const DARK = '.projects-hero, .projects-cover__link, .projects-sun__frame';
+const DARK =
+  '.projects-hero, .projects-banner, .projects-detail__hero, .projects-sun__frame';
 
 export interface ProjectNavigationProps {
   appearance?: 'paper' | 'dark';
@@ -62,15 +63,15 @@ export function ProjectNavigation({
         data-appearance={appearance}
         aria-label="Projects navigation"
       >
-        <Link
-          href={backToGallery ? '/projects' : '/'}
-          className="projects-nav__home"
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-          <span className="projects-nav__label hover-underline">
-            {backToGallery ? 'All projects' : 'Portfolio'}
-          </span>
-        </Link>
+        {/* The gallery needs no way back: the menu links to the site. */}
+        {backToGallery && (
+          <Link href="/projects#selected-work" className="projects-nav__home">
+            <ArrowLeft size={20} aria-hidden="true" />
+            <span className="projects-nav__label hover-underline">
+              All projects
+            </span>
+          </Link>
+        )}
         <div className="projects-nav__actions">
           <a
             href="https://github.com/xs1128"

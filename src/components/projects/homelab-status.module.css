@@ -28,8 +28,8 @@
 }
 .heading h3 {
   font-size: clamp(36px, 3.4vw, 56px);
-  line-height: 1;
-  letter-spacing: -0.05em;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
 }
 .heading h3 span {
   color: var(--color-accent-on-light);
@@ -44,7 +44,7 @@
 .tally strong {
   font-size: clamp(60px, 6vw, 100px);
   line-height: 1;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 .tally strong span {

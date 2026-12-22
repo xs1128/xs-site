@@ -1,22 +1,26 @@
 import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 
-async function sculptureImage(page: Page) {
+async function sandImage(page: Page) {
   const pixels = await page.locator('canvas').screenshot();
   return createHash('sha256').update(pixels).digest('hex');
 }
 
-async function sculptureWeight(page: Page, index: number) {
-  return page.locator('canvas').evaluate((canvas: HTMLCanvasElement, index) => {
-    const gl = canvas.getContext('webgl')!;
-    const program = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram;
-    return gl.getUniform(program, gl.getUniformLocation(program, 'weights')!)[
-      index
-    ];
-  }, index);
+// Turned-over grains differ from before, so the sand is compared with itself.
+async function expectStill(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const image = await sandImage(page);
+        await page.waitForTimeout(300);
+        return image === (await sandImage(page));
+      },
+      { timeout: 20000 },
+    )
+    .toBe(true);
 }
 
-test('Gallery expands labelled works in place and preserves the Homelab story', async ({
+test('The list opens each project on its own page, and the way back lands on the work', async ({
   page,
 }) => {
   let statusRequests = 0;
@@ -27,7 +31,7 @@ test('Gallery expands labelled works in place and preserves the Homelab story', 
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: /^I turn inefficient\s+bottlenecks into\s+lasting improvements\.$/,
+      name: /^Projects\.$/,
     }),
   ).toBeVisible();
   const github = page.getByRole('link', {
@@ -43,46 +47,67 @@ test('Gallery expands labelled works in place and preserves the Homelab story', 
   await page.screenshot({
     path: `/tmp/projects-gallery-${page.viewportSize()!.width}.png`,
   });
-  const project = page.getByRole('button', {
-    name: 'Explore Homelab',
-    exact: true,
-  });
-  await project.scrollIntoViewIfNeeded();
-  await expect(project.locator('img')).toHaveJSProperty('complete', true);
-  await page.screenshot({
-    path: `/tmp/projects-gallery-cover-${page.viewportSize()!.width}.png`,
-  });
-  await project.click();
-  await expect(page).toHaveURL('/projects');
-  await expect(project).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('section[data-kind="access"]')).toBeVisible();
-  await expect(page.locator('#homelab-status')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Close Homelab' }).click();
-  await expect(page.locator('section[data-kind="access"]')).toHaveCount(0);
-  await expect(project).toBeFocused();
-  for (const title of ['NTHU Confession', 'Portfolio & Blog']) {
-    const trigger = page.getByRole('button', {
-      name: `Explore ${title}`,
-      exact: true,
-    });
-    await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const details = page.getByRole('region', {
-      name: `${title} details`,
-      exact: true,
-    });
-    await expect(
-      details.getByText('What I built', { exact: true }),
-    ).toBeVisible();
-    await expect(details.locator('.projects-work__label')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(trigger).toBeFocused();
+  const heading = page.getByRole('heading', { name: 'Selected work' });
+  for (const [name, slug] of [
+    ['Explore Homelab', 'homelab'],
+    ['Explore NTHU Confession', 'nthu-confession'],
+    ['Explore Portfolio & Blog', 'portfolio'],
+  ]) {
+    const cover = page.getByRole('link', { name, exact: true });
+    await cover.scrollIntoViewIfNeeded();
+    await expect(cover.locator('img')).toHaveJSProperty('complete', true);
+    const from = await page.evaluate(() => scrollY);
+    await cover.click();
+    await expect(page).toHaveURL(`/projects/${slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(from, -1);
+    await page.goForward();
+    await expect(page).toHaveURL(`/projects/${slug}`);
+    await page.getByRole('link', { name: 'All projects', exact: true }).click();
+    await expect(page).toHaveURL('/projects#selected-work');
+    await expect(heading).toBeInViewport();
+    await page.goto('/projects');
   }
-  await expect(page).toHaveURL('/projects');
 });
 
-test('Hero controls fit on laptop screens', async ({ page }) => {
+test('Only the chosen picture grows into its page, unless motion is reduced', async ({
+  page,
+}) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/projects');
+    const cover = page.getByRole('link', { name: 'Explore NTHU Confession' });
+    await cover.scrollIntoViewIfNeeded();
+    await expect(cover.locator('img')).toHaveJSProperty('complete', true);
+    await page.evaluate(() => {
+      const moved = new Set<string>();
+      Reflect.set(window, 'moved', moved);
+      const sample = () => {
+        for (const { effect } of document.getAnimations()) {
+          const name = (effect as KeyframeEffect).pseudoElement?.match(
+            /^::view-transition-group\((project-art-[a-z-]+)/,
+          )?.[1];
+          if (name && Number(effect!.getTiming().duration) > 0) moved.add(name);
+        }
+        requestAnimationFrame(sample);
+      };
+      sample();
+    });
+    await cover.click();
+    await expect(page).toHaveURL('/projects/nthu-confession');
+    await expect(page.locator('.projects-detail__hero')).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(
+      await page.evaluate(() => [...Reflect.get(window, 'moved')]),
+    ).toEqual(
+      reducedMotion === 'reduce' ? [] : ['project-art-nthu-confession'],
+    );
+  }
+});
+
+test('Hero text fits on laptop screens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const viewport of [
     { width: 1280, height: 720 },
@@ -91,13 +116,15 @@ test('Hero controls fit on laptop screens', async ({ page }) => {
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/projects');
-    const controls = await page
-      .locator('.projects-sculpture__controls')
-      .boundingBox();
-    expect(controls!.y + controls!.height).toBeLessThanOrEqual(viewport.height);
     const title = await page.getByRole('heading', { level: 1 }).boundingBox();
     const copy = await page.locator('.projects-hero__copy').boundingBox();
+    const mark = await page
+      .locator('.projects-sand__letter')
+      .first()
+      .boundingBox();
     expect(title!.y + title!.height).toBeLessThan(copy!.y);
+    expect(copy!.y + copy!.height).toBeLessThanOrEqual(viewport.height);
+    expect(mark!.x).toBeGreaterThan(copy!.x + copy!.width);
   }
 });
 
@@ -148,175 +175,103 @@ test('Explore scrolls smoothly to the gallery and respects reduced motion', asyn
   }
 });
 
-test('Gallery keeps titles sharp, animates closing, and accepts interrupted transitions', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/projects');
-  await page.evaluate(() => {
-    Reflect.set(window, 'galleryTransitions', []);
-    document
-      .querySelector('.projects-details-reveal')!
-      .addEventListener('transitionrun', (event) => {
-        if ((event as TransitionEvent).propertyName === 'grid-template-rows')
-          Reflect.get(window, 'galleryTransitions').push(performance.now());
-      });
-  });
-  const cover = page.getByRole('button', {
-    name: 'Explore Portfolio & Blog',
-    exact: true,
-  });
-  await cover.scrollIntoViewIfNeeded();
-  const title = cover.locator('.projects-cover__title');
-  const width = await title.evaluate(
-    (element) => element.getBoundingClientRect().width,
-  );
-  await cover.click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => Reflect.get(window, 'galleryTransitions').length),
-    )
-    .toBe(1);
-  expect(
-    await title.evaluate((element) => element.getBoundingClientRect().width),
-  ).toBeCloseTo(width, 0);
-  const reveal = page.locator('.projects-details-reveal');
-  await expect
-    .poll(() => reveal.evaluate((element) => element.getAnimations().length))
-    .toBe(0);
-  await page
-    .getByRole('button', { name: 'Close Portfolio & Blog', exact: true })
-    .click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => Reflect.get(window, 'galleryTransitions').length),
-    )
-    .toBe(2);
-  await expect(page.locator('#details-portfolio')).toHaveCount(0);
-  await expect(cover).toHaveAttribute('aria-expanded', 'false');
-  await expect(cover).toBeFocused();
-
-  await cover.click();
-  const other = page.getByRole('button', {
-    name: 'Explore NTHU Confession',
-    exact: true,
-  });
-  await other.click();
-  await expect(other).toHaveAttribute('aria-expanded', 'true');
-  await expect(cover).toHaveAttribute('aria-expanded', 'false');
-  await expect(
-    page.getByRole('region', { name: 'NTHU Confession details', exact: true }),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(other).toHaveAttribute('aria-expanded', 'false');
-  await expect(other).toBeFocused();
-});
-
-test('Covers follow the cursor, settle at rest, and disable tilt for touch and reduced motion', async ({
+test('The list shows the picture of the project in hand and stays flat', async ({
   page,
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
-  const card = page.getByRole('button', {
-    name: 'Explore NTHU Confession',
-    exact: true,
-  });
-  await card.scrollIntoViewIfNeeded();
-  await expect(card).toHaveAccessibleDescription(
-    'Interface design & full-stack development',
+  const link = (title: string) =>
+    page.getByRole('link', { name: `Explore ${title}`, exact: true });
+  const confession = link('NTHU Confession');
+  await confession.scrollIntoViewIfNeeded();
+  await expect(confession).toHaveAccessibleDescription(
+    'Anonymous stories from NTHU students. 2,340 followers',
   );
-  for (const label of await page.locator('.projects-cover__topline').all()) {
-    await expect(label).not.toContainText(/\d/);
-  }
-  const surface = card.locator('..');
-  const bounds = (await surface.boundingBox())!;
-  const corner = {
-    x: bounds.x + bounds.width * 0.8,
-    y: bounds.y + bounds.height * 0.3,
-  };
-  const transform = () => card.evaluate((element) => element.style.transform);
-  await surface.dispatchEvent('pointermove', {
-    clientX: corner.x,
-    clientY: corner.y,
-    pointerType: 'mouse',
-  });
+  const shown = () =>
+    page
+      .locator('.projects-index .projects-art')
+      .evaluateAll((all) =>
+        all
+          .filter((art) => getComputedStyle(art).opacity === '1')
+          .map((art) => (art as HTMLElement).dataset.work),
+      );
   if (isMobile) {
-    expect(await transform()).toBe('');
-    await card.tap();
-    await expect(card).toHaveAttribute('aria-expanded', 'true');
-    expect(await transform()).toBe('');
+    // Every row carries its own picture.
+    expect(await shown()).toHaveLength(3);
+    await confession.tap();
+    await expect(page).toHaveURL('/projects/nthu-confession');
     return;
   }
-  await expect.poll(transform).toContain('rotateX');
-  await expect
-    .poll(async () => {
-      const before = await transform();
-      await page.waitForTimeout(200);
-      return before === (await transform());
-    })
-    .toBe(true);
-  const first = await transform();
-  const angles = Array.from(
-    first.matchAll(/rotate[XY]\((-?[\d.]+)deg\)/g),
-    (match) => Math.abs(Number(match[1])),
-  );
-  expect(angles[0]).toBeLessThanOrEqual(1.51);
-  expect(angles[1]).toBeLessThanOrEqual(2.01);
-  await page.mouse.move(
-    bounds.x + bounds.width * 0.2,
-    bounds.y + bounds.height * 0.7,
-  );
-  await expect.poll(transform).not.toBe(first);
-  await page.mouse.move(0, 0);
-  await expect.poll(transform).toBe('');
-  await page.mouse.move(corner.x, corner.y);
-  await expect.poll(transform).not.toBe('');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(transform).toBe('');
-  await page.mouse.move(bounds.x + bounds.width * 0.3, corner.y);
-  expect(await transform()).toBe('');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect
-    .poll(async () => {
-      await page.mouse.move(corner.x - 1, corner.y);
-      await page.mouse.move(corner.x, corner.y);
-      return transform();
-    })
-    .not.toBe('');
-  await page.mouse.wheel(0, 40);
-  await expect.poll(transform).toBe('');
-  await page.mouse.move(corner.x - 10, corner.y);
-  await expect.poll(transform).not.toBe('');
-  await page.keyboard.press('Escape');
-  expect(await transform()).toBe('');
-  await card.focus();
-  await page.keyboard.press('Enter');
-  await expect(card).toHaveAttribute('aria-expanded', 'true');
-  expect(await transform()).toBe('');
+  await expect.poll(shown).toEqual(['homelab']);
+  await confession.locator('.projects-index__title').hover();
+  await expect.poll(shown).toEqual(['nthu-confession']);
+  await expect(confession).toHaveCSS('transform', 'none');
+  await link('Portfolio & Blog').focus();
+  await expect.poll(shown).toEqual(['portfolio']);
+  // The picture is part of its link, and the list reopens on it.
+  await confession.focus();
+  await expect.poll(shown).toEqual(['nthu-confession']);
+  await confession.locator('.projects-art').click();
+  await expect(page).toHaveURL('/projects/nthu-confession');
+  await page.getByRole('link', { name: 'All projects', exact: true }).click();
+  await expect(page).toHaveURL('/projects#selected-work');
+  await expect.poll(shown).toEqual(['nthu-confession']);
 });
 
-test('Individual project URLs share the gallery details and fit narrow screens', async ({
+test('Tabs stay pinned on project pages and switch between projects', async ({
+  page,
+}) => {
+  await page.goto('/projects/homelab');
+  const tabs = page.getByRole('navigation', { name: 'All projects' });
+  const menu = page.getByRole('button', { name: 'Open navigation menu' });
+  await expect(menu).toHaveAttribute('data-tone', 'dark');
+  for (const [title, slug] of [
+    ['NTHU Confession', 'nthu-confession'],
+    ['Portfolio & Blog', 'portfolio'],
+    ['Homelab', 'homelab'],
+  ]) {
+    await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+    const tab = tabs.getByRole('link', { name: title, exact: true });
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    await tab.click();
+    await expect(page).toHaveURL(`/projects/${slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      `${title}.`,
+    );
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.locator('[aria-current]')).toHaveCount(1);
+    await expect(menu).toHaveAttribute(
+      'data-tone',
+      slug === 'portfolio' ? 'light' : 'dark',
+    );
+  }
+});
+
+test('Case studies explain the work, the showcase stays short, and all fit narrow screens', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const [slug, title] of [
-    ['homelab', 'Homelab'],
-    ['nthu-confession', 'NTHU Confession'],
-    ['portfolio', 'Portfolio & Blog'],
+  for (const [slug, title, next] of [
+    ['homelab', 'Homelab', 'NTHU Confession'],
+    ['nthu-confession', 'NTHU Confession', 'Portfolio & Blog'],
+    ['portfolio', 'Portfolio & Blog', 'Homelab'],
   ]) {
     await page.goto(`/projects/${slug}`);
     await expect(
       page.getByRole('heading', { level: 1, name: `${title}.` }),
     ).toBeVisible();
-    const details = page.getByRole('region', {
-      name: `${title} details`,
-      exact: true,
-    });
+    for (const name of ['Problem', 'What I did', 'Result'])
+      await expect(
+        page.getByRole('heading', { level: 2, name, exact: true }),
+      ).toHaveCount(slug === 'portfolio' ? 0 : 1);
     await expect(
-      details.getByText('What I built', { exact: true }),
+      page.getByRole('link', { name: `Next project: ${next}`, exact: true }),
     ).toBeVisible();
-    await expect(details.locator('.projects-work__label')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Contact me', exact: true }),
+    ).toHaveAttribute('href', '/#contact');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -402,39 +357,42 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
         ),
       }));
     expect(resolution.actual).toBeGreaterThanOrEqual(resolution.expected);
-    const panels = await page
-      .locator('.projects-cover__link')
-      .evaluateAll((elements) =>
-        elements.map((element) => {
-          const { width, height, top } = element.getBoundingClientRect();
-          return { width, height, top };
+    const rows = await page
+      .locator('.projects-index__link')
+      .evaluateAll((links) =>
+        links.map((link) => {
+          const box = (element: Element) => {
+            const { left, right, top, bottom } =
+              element.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          return {
+            row: box(link),
+            title: box(link.querySelector('.projects-index__title')!),
+            art: box(link.querySelector('.projects-art')!),
+          };
         }),
       );
-    expect(panels).toHaveLength(3);
-    for (const panel of panels) {
-      expect(panel.height).toBeGreaterThan(panel.width);
-      expect(panel.top).toBe(panels[0].top);
+    expect(rows).toHaveLength(3);
+    // All three fit in one view, except on the smallest phones.
+    if (viewport.height > 600)
+      expect(rows[2].row.bottom - rows[0].row.top).toBeLessThan(
+        viewport.height,
+      );
+    for (const [index, { row, title, art }] of rows.entries()) {
+      if (index) expect(row.top).toBeGreaterThan(rows[index - 1].row.top);
+      if (viewport.width <= 640) expect(art.right).toBeLessThan(title.left);
+      else expect(art.left).toBeGreaterThan(title.right);
     }
-    for (const cover of await page.locator('.projects-cover__link').all()) {
-      const bounds = await cover.boundingBox();
-      const title = await cover.locator('.projects-cover__title').boundingBox();
-      const label = await cover
-        .locator('.projects-cover__topline')
-        .boundingBox();
-      expect(title!.y).toBeGreaterThan(label!.y + label!.height);
-      expect(title!.y + title!.height).toBeLessThan(bounds!.y + bounds!.height);
-      const plus = await cover.locator('.projects-cover__open').boundingBox();
-      expect(plus!.x + plus!.width).toBeLessThan(bounds!.x + bounds!.width);
-    }
-    await expect(
-      page.getByRole('button', { name: 'Pause sculpture animation' }),
-    ).toBeHidden();
     if (viewport.width <= 640) {
-      const stage = await page
-        .locator('.projects-sculpture__stage')
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+      const mark = await page
+        .locator('.projects-sand__letter')
+        .first()
         .boundingBox();
       const copy = await page.locator('.projects-hero__copy').boundingBox();
-      expect(copy!.y).toBeGreaterThan(stage!.y + stage!.height);
+      expect(mark!.y).toBeGreaterThan(title!.y + title!.height);
+      expect(copy!.y).toBeGreaterThan(title!.y + title!.height);
     }
     await page.getByRole('link', { name: 'Explore the work' }).click();
     await expect(
@@ -443,184 +401,136 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
   }
 });
 
-test('Tapping the sculpture randomly changes its shape without treating drags or swipes as taps', async ({
+test('The sand rests until it is touched, then comes to rest again', async ({
   page,
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
-  const sculpture = page.getByRole('button', {
-    name: 'Change sculpture shape',
-  });
-  await expect(sculpture).toHaveAttribute('data-ready', 'true');
-  await page.getByRole('button', { name: 'Pause sculpture animation' }).click();
-  await page.evaluate(() => {
-    Math.random = () => 0;
-  });
-  const bounds = (await sculpture.boundingBox())!;
-  const x = bounds.x + bounds.width / 2;
-  const y = bounds.y + bounds.height / 2;
-  if (isMobile) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x, y }],
-    });
-    for (let step = 1; step <= 10; step++) {
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x, y: y - step * 16 }],
-      });
-      await page.waitForTimeout(16);
-    }
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
-    });
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20);
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  } else {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 40, y, { steps: 4 });
-    await page.mouse.move(x, y, { steps: 4 });
-    await page.mouse.up();
-  }
-  expect(await sculptureWeight(page, 0)).toBe(1);
-  for (const shape of [1, 2, 0]) {
-    if (isMobile) await sculpture.tap();
-    else await sculpture.click();
-    await expect
-      .poll(() => sculptureWeight(page, shape), {
-        timeout: 800,
-        intervals: [16, 32, 50],
-      })
-      .toBe(1);
-    await expect(
-      page.getByRole('button', { name: 'Resume sculpture animation' }),
-    ).toBeVisible();
-  }
-  await page.evaluate(() => {
-    Math.random = () => 0.999;
-  });
-  if (isMobile) await sculpture.tap();
-  else await sculpture.click();
-  await expect.poll(() => sculptureWeight(page, 2)).toBeGreaterThan(0.99);
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(canvas).toHaveCSS('opacity', '1');
+  // A fingertip shows that the sand can be touched.
+  const finger = page.locator('.projects-sand__finger');
+  await expect(finger).toHaveAttribute('data-shown', 'true');
+  await expect(finger).not.toHaveAttribute('data-shown', 'true');
+  await expectStill(page);
+  const rest = await sandImage(page);
 
-  await sculpture.focus();
-  await page.keyboard.press('Enter');
-  await expect.poll(() => sculptureWeight(page, 1)).toBe(1);
-  await page.keyboard.press('Space');
-  await expect.poll(() => sculptureWeight(page, 0)).toBe(1);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  if (isMobile) await sculpture.tap();
-  else await sculpture.click();
-  await expect.poll(() => sculptureWeight(page, 2)).toBe(1);
+  const middle = page.viewportSize()!.width * 0.6;
+  if (isMobile) await page.touchscreen.tap(middle, 410);
+  else {
+    await page.mouse.move(middle, 200);
+    await page.mouse.move(middle + 60, 420, { steps: 8 });
+  }
+  await expect.poll(() => sandImage(page)).not.toBe(rest);
+  await expectStill(page);
+
+  // Each letter can be pulled away on its own, and slides home.
+  const [x, s] = await page.locator('.projects-sand__letter').all();
+  const home = [(await x.boundingBox())!, (await s.boundingBox())!];
+  const left = async (letter: typeof x) => (await letter.boundingBox())!.x;
+  const [cx, cy] = [
+    home[0].x + home[0].width / 2,
+    home[0].y + home[0].height / 2,
+  ];
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 60, cy - 30, { steps: 8 });
+  await expect.poll(() => left(x)).toBeLessThan(home[0].x - 40);
+  expect(await left(s)).toBeCloseTo(home[1].x, 0);
+  // Pushed into the other one, it shoves it aside.
+  await page.mouse.move(cx + 50, cy, { steps: 8 });
+  await expect.poll(() => left(s)).toBeGreaterThan(home[1].x + 10);
+  await page.mouse.up();
+  await expect
+    .poll(() => left(x), { timeout: 20000 })
+    .toBeCloseTo(home[0].x, 0);
+  await expect
+    .poll(() => left(s), { timeout: 20000 })
+    .toBeCloseTo(home[1].x, 0);
 });
 
-test('A tap morph finishes smoothly even when frames arrive slowly', async ({
+test('The fingertip comes back until the sand is pressed', async ({
   page,
+  isMobile,
 }) => {
-  await page.clock.install();
+  test.skip(isMobile, 'Same timer on both');
+  test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
-  const sculpture = page.getByRole('button', {
-    name: 'Change sculpture shape',
-  });
-  await expect(sculpture).toHaveAttribute('data-ready', 'true');
-  await page.getByRole('button', { name: 'Pause sculpture animation' }).click();
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  const finger = page.locator('.projects-sand__finger');
+  for (let time = 0; time < 2; time++) {
+    await expect(finger).toHaveAttribute('data-shown', 'true', {
+      timeout: 13000,
+    });
+    await expect(finger).not.toHaveAttribute('data-shown', 'true');
+  }
+  await page.mouse.click(700, 300);
   await page.evaluate(() => {
-    Math.random = () => 0;
+    const finger = document.querySelector('.projects-sand__finger')!;
+    new MutationObserver(() => Reflect.set(window, 'again', true)).observe(
+      finger,
+      { attributeFilter: ['data-shown'] },
+    );
   });
-  await sculpture.click({ force: true });
-  await page.clock.fastForward(100);
-  const midway = await sculptureWeight(page, 1);
-  expect(midway).toBeGreaterThan(0);
-  expect(midway).toBeLessThan(1);
-  for (let frame = 0; frame < 5; frame++) await page.clock.fastForward(100);
-  expect(await sculptureWeight(page, 1)).toBe(1);
+  await page.waitForTimeout(11500);
+  expect(await page.evaluate(() => Reflect.get(window, 'again'))).toBeFalsy();
 });
 
-test('Sculpture cycles automatically and its two controls support a keyboard and reduced motion', async ({
+test('Swiping over the sand still scrolls the page', async ({
   page,
+  isMobile,
 }) => {
+  test.skip(!isMobile, 'Touch only');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
   await expect(page.locator('canvas')).toHaveAttribute('data-ready', 'true');
-  const controls = page.getByRole('group', {
-    name: 'Sculpture controls',
-    exact: true,
-  });
-  await expect(controls.getByRole('button')).toHaveCount(2);
-  await expect
-    .poll(() => sculptureWeight(page, 1), { timeout: 20000 })
-    .toBeGreaterThan(0.2);
-  await page.getByRole('button', { name: 'Pause sculpture animation' }).focus();
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(async () => {
-      const before = await sculptureImage(page);
-      await page.waitForTimeout(150);
-      return before === (await sculptureImage(page));
-    })
-    .toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: type as 'touchStart',
+      touchPoints: y === undefined ? [] : [{ x: 120, y }],
+    });
+  await touch('touchStart', 420);
+  for (let step = 1; step <= 10; step++) {
+    await touch('touchMove', 420 - step * 16);
+    await page.waitForTimeout(16);
+  }
+  await touch('touchEnd');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20);
+});
 
-  const restart = page.getByRole('button', {
-    name: 'Restart sculpture animation',
-  });
-  await restart.focus();
-  await page.keyboard.press('Enter');
-  await expect.poll(() => sculptureWeight(page, 0)).toBeGreaterThan(0.99);
-  await expect(
-    page.getByRole('button', { name: 'Pause sculpture animation' }),
-  ).toBeVisible();
-  const moving = await sculptureImage(page);
-  await expect.poll(() => sculptureImage(page)).not.toBe(moving);
-
+test('The sand stays still under reduced motion and survives a lost context', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(
-    page.getByRole('button', { name: 'Pause sculpture animation' }),
-  ).toBeHidden();
-  await expect
-    .poll(async () => {
-      const before = await sculptureImage(page);
-      await page.waitForTimeout(150);
-      return before === (await sculptureImage(page));
-    })
-    .toBe(true);
-  const still = await sculptureImage(page);
-  await restart.focus();
-  await page.keyboard.press('Enter');
-  expect(await sculptureImage(page)).toBe(still);
+  await page.goto('/projects');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.projects-sand__finger')).toHaveCSS(
+    'opacity',
+    '0',
+  );
+  const rest = await sandImage(page);
+  await page.mouse.move(200, 200);
+  await page.mouse.move(300, 420, { steps: 8 });
+  await page.waitForTimeout(300);
+  expect(await sandImage(page)).toBe(rest);
 
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const resumed = await sculptureImage(page);
-  await expect.poll(() => sculptureImage(page)).not.toBe(resumed);
-
-  await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const extension = canvas
+  await canvas.evaluate((element: HTMLCanvasElement) => {
+    const extension = element
       .getContext('webgl')
       ?.getExtension('WEBGL_lose_context');
     if (!extension) throw new Error('Context loss extension unavailable');
-    Reflect.set(window, 'restoreSculptureContext', () =>
-      extension.restoreContext(),
-    );
+    Reflect.set(window, 'restoreSand', () => extension.restoreContext());
     extension.loseContext();
   });
-  await expect(page.locator('canvas')).not.toHaveAttribute(
-    'data-ready',
-    'true',
-  );
-  await expect(page.locator('.projects-sculpture__fallback')).toBeVisible();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('.projects-sculpture__playback')).toBeHidden();
-  await page.evaluate(() => Reflect.get(window, 'restoreSculptureContext')());
-  await expect(page.locator('canvas')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('.projects-sculpture__fallback')).toBeHidden();
-  const restored = await sculptureImage(page);
-  await page.waitForTimeout(150);
-  expect(await sculptureImage(page)).toBe(restored);
+  await expect(canvas).not.toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => Reflect.get(window, 'restoreSand')());
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect.poll(() => sandImage(page)).toBe(rest);
 });
 
 test('Very narrow screens never scroll sideways', async ({ page }) => {

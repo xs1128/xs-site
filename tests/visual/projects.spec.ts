@@ -18,11 +18,16 @@ function partPose(part: Locator) {
 test('Projects panel', async ({ page }, testInfo) => {
   await page.goto('/projects/homelab');
   await expect(
-    page.getByRole('heading', { name: /^Homelab\.?$/, level: 2 }),
+    page.getByRole('heading', { name: /^Homelab\.?$/, level: 1 }),
   ).toBeVisible();
+  // The story's own title and blurb would repeat the page's.
   await expect(
-    page.getByRole('link', { name: /Homelab on GitHub/ }),
-  ).toHaveAttribute('href', 'https://github.com/xs1128/xs-homelab');
+    page.getByRole('heading', { name: /^Homelab\.?$/, level: 2 }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'View source' })).toHaveAttribute(
+    'href',
+    'https://github.com/xs1128/xs-homelab',
+  );
   await expect(page.getByRole('img').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect
@@ -128,9 +133,10 @@ test('Wheel input moves continuously and smoothing cleans up on navigation', asy
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('html')).toHaveClass(/lenis/);
   await page.getByRole('link', { name: 'All projects', exact: true }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page).toHaveURL('/projects#selected-work');
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
-  await page.getByRole('link', { name: 'Portfolio', exact: true }).click();
+  await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await page.getByRole('link', { name: 'SITE', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
 });
@@ -139,9 +145,6 @@ test('Homelab tells its story in readable comic panels', async ({
   page,
 }, testInfo) => {
   await page.goto('/projects/homelab');
-  await expect(
-    page.locator('section[data-kind="intro"], section[data-kind="apps"]'),
-  ).toHaveCount(0);
   await expect(page.locator('section[data-kind="access"]')).toHaveCount(1);
 
   const access = page.getByRole('region', {
@@ -197,101 +200,95 @@ test('The Mac mini opens into separate physical layers and reassembles with scro
   if (page.viewportSize()!.width > 640)
     await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const path of ['/projects/homelab', '/projects']) {
-    await page.goto(path);
-    if (path === '/projects')
-      await page
-        .getByRole('button', { name: 'Explore Homelab', exact: true })
-        .click();
-    const scene = page.locator('section[data-kind="access"]');
-    await expect(scene).toBeVisible();
-    await expect(scene.locator(':scope > div')).toHaveCSS('position', 'sticky');
-    await page.evaluate(() => document.fonts.ready);
-    const geometry = await scene.evaluate((element) => ({
-      start: element.getBoundingClientRect().top + scrollY,
-      travel: element.clientHeight - element.firstElementChild!.clientHeight,
-    }));
-    const drawing = scene.locator('[role="img"]:visible');
-    const lid = drawing.locator('[data-part="lid"]');
-    const board = drawing.locator('[data-part="internals"]');
-    const chassis = drawing.locator('[data-part="chassis"]');
-    const cooling = drawing.locator('[data-part="cooling"]');
-    const power = drawing.locator('[data-part="power"]');
-    const app = drawing.locator('[data-app="grafana"]');
-    expect(geometry.travel).toBeGreaterThan(page.viewportSize()!.height * 2);
-    // Each part's layer box is its fill-box, so rotations pivot correctly.
-    for (const part of await drawing.locator('[data-part] > svg').all()) {
-      const [box, content] = await part.evaluate((svg: SVGSVGElement) => {
-        const view = svg.viewBox.baseVal;
-        const fill = svg.getBBox();
-        return [
-          [view.x, view.y, view.width, view.height],
-          [fill.x, fill.y, fill.width, fill.height],
-        ];
-      });
-      box.forEach((value, i) => expect(value).toBeCloseTo(content[i], 0));
-    }
-    await page.evaluate((top) => window.scrollTo(0, top), geometry.start);
-    await expect(board).toHaveCSS('opacity', '1');
-    await expect(board).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    await page.evaluate(
-      (top) => window.scrollTo(0, top),
-      geometry.start + geometry.travel * 0.5,
-    );
-    await expect.poll(async () => (await partPose(lid)).y).toBeLessThan(-220);
-    await expect(board).toHaveCSS('opacity', '1');
-    await expect
-      .poll(async () => (await partPose(chassis)).y)
-      .toBeGreaterThan(40);
-    await expect
-      .poll(async () => (await partPose(cooling)).y)
-      .toBeGreaterThan(10);
-    await expect.poll(async () => (await partPose(power)).y).toBeLessThan(-140);
-    await expect(app).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    for (const part of [lid, board, chassis, cooling, power]) {
-      const angle = Math.abs((await partPose(part)).angle);
-      expect(angle).toBeGreaterThan(1);
-      expect(angle).toBeLessThanOrEqual(5);
-    }
-    const opened = await partPose(lid);
-    await page.screenshot({
-      path: `/tmp/mac-mini-open-${page.viewportSize()!.width}.png`,
+  await page.goto('/projects/homelab');
+  const scene = page.locator('section[data-kind="access"]');
+  await expect(scene).toBeVisible();
+  await expect(scene.locator(':scope > div')).toHaveCSS('position', 'sticky');
+  await page.evaluate(() => document.fonts.ready);
+  const geometry = await scene.evaluate((element) => ({
+    start: element.getBoundingClientRect().top + scrollY,
+    travel: element.clientHeight - element.firstElementChild!.clientHeight,
+  }));
+  const drawing = scene.locator('[role="img"]:visible');
+  const lid = drawing.locator('[data-part="lid"]');
+  const board = drawing.locator('[data-part="internals"]');
+  const chassis = drawing.locator('[data-part="chassis"]');
+  const cooling = drawing.locator('[data-part="cooling"]');
+  const power = drawing.locator('[data-part="power"]');
+  const app = drawing.locator('[data-app="grafana"]');
+  expect(geometry.travel).toBeGreaterThan(page.viewportSize()!.height * 2);
+  // Each part's layer box is its fill-box, so rotations pivot correctly.
+  for (const part of await drawing.locator('[data-part] > svg').all()) {
+    const [box, content] = await part.evaluate((svg: SVGSVGElement) => {
+      const view = svg.viewBox.baseVal;
+      const fill = svg.getBBox();
+      return [
+        [view.x, view.y, view.width, view.height],
+        [fill.x, fill.y, fill.width, fill.height],
+      ];
     });
-    await page.evaluate(
-      (top) => window.scrollTo(0, top),
-      geometry.start + geometry.travel * 0.225,
-    );
-    await expect
-      .poll(async () => (await partPose(lid)).angle)
-      .toBeCloseTo(opened.angle / 2, 1);
-    const midway = await partPose(lid);
-    expect(Math.abs(midway.x - opened.x / 2)).toBeGreaterThan(2);
-    await page.evaluate(
-      (top) => window.scrollTo(0, top),
-      geometry.start + geometry.travel * 0.8,
-    );
-    await expect
-      .poll(async () => (await partPose(lid)).x)
-      .toBeCloseTo(midway.x, 0);
-    await page.evaluate(
-      (top) => window.scrollTo(0, top),
-      geometry.start + geometry.travel,
-    );
-    await expect(board).toHaveCSS('opacity', '1');
-    await expect(lid).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    await expect(cooling).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    await expect.poll(async () => (await partPose(app)).scale).toBeCloseTo(0.4);
-    await page.evaluate(
-      (top) => window.scrollTo(0, top),
-      geometry.start + geometry.travel * 0.5,
-    );
-    await expect(board).toHaveCSS('opacity', '1');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(lid).toHaveCSS('transform', 'none');
-    await expect(board).toHaveCSS('opacity', '1');
-    await expect(app).toHaveCSS('visibility', 'hidden');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    box.forEach((value, i) => expect(value).toBeCloseTo(content[i], 0));
   }
+  await page.evaluate((top) => window.scrollTo(0, top), geometry.start);
+  await expect(board).toHaveCSS('opacity', '1');
+  await expect(board).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await page.evaluate(
+    (top) => window.scrollTo(0, top),
+    geometry.start + geometry.travel * 0.5,
+  );
+  await expect.poll(async () => (await partPose(lid)).y).toBeLessThan(-220);
+  await expect(board).toHaveCSS('opacity', '1');
+  await expect
+    .poll(async () => (await partPose(chassis)).y)
+    .toBeGreaterThan(40);
+  await expect
+    .poll(async () => (await partPose(cooling)).y)
+    .toBeGreaterThan(10);
+  await expect.poll(async () => (await partPose(power)).y).toBeLessThan(-140);
+  await expect(app).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  for (const part of [lid, board, chassis, cooling, power]) {
+    const angle = Math.abs((await partPose(part)).angle);
+    expect(angle).toBeGreaterThan(1);
+    expect(angle).toBeLessThanOrEqual(5);
+  }
+  const opened = await partPose(lid);
+  await page.screenshot({
+    path: `/tmp/mac-mini-open-${page.viewportSize()!.width}.png`,
+  });
+  await page.evaluate(
+    (top) => window.scrollTo(0, top),
+    geometry.start + geometry.travel * 0.225,
+  );
+  await expect
+    .poll(async () => (await partPose(lid)).angle)
+    .toBeCloseTo(opened.angle / 2, 1);
+  const midway = await partPose(lid);
+  expect(Math.abs(midway.x - opened.x / 2)).toBeGreaterThan(2);
+  await page.evaluate(
+    (top) => window.scrollTo(0, top),
+    geometry.start + geometry.travel * 0.8,
+  );
+  await expect
+    .poll(async () => (await partPose(lid)).x)
+    .toBeCloseTo(midway.x, 0);
+  await page.evaluate(
+    (top) => window.scrollTo(0, top),
+    geometry.start + geometry.travel,
+  );
+  await expect(board).toHaveCSS('opacity', '1');
+  await expect(lid).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await expect(cooling).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+  await expect.poll(async () => (await partPose(app)).scale).toBeCloseTo(0.4);
+  await page.evaluate(
+    (top) => window.scrollTo(0, top),
+    geometry.start + geometry.travel * 0.5,
+  );
+  await expect(board).toHaveCSS('opacity', '1');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(lid).toHaveCSS('transform', 'none');
+  await expect(board).toHaveCSS('opacity', '1');
+  await expect(app).toHaveCSS('visibility', 'hidden');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 });
 
 test('The machine finishes reassembling while visible on short screens', async ({
@@ -303,44 +300,36 @@ test('The machine finishes reassembling while visible on short screens', async (
     { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(viewport);
-    for (const path of ['/projects/homelab', '/projects']) {
-      await page.goto(path);
-      if (path === '/projects')
-        await page
-          .getByRole('button', { name: 'Explore Homelab', exact: true })
-          .click();
-      const scene = page.locator('section[data-kind="access"]');
-      await expect(scene).toBeVisible();
-      await expect(scene.locator(':scope > div')).toHaveCSS(
-        'position',
-        'relative',
+    await page.goto('/projects/homelab');
+    const scene = page.locator('section[data-kind="access"]');
+    await expect(scene).toBeVisible();
+    await expect(scene.locator(':scope > div')).toHaveCSS(
+      'position',
+      'relative',
+    );
+    await page.evaluate(() => document.fonts.ready);
+    const image = scene.locator('figure > div');
+    const geometry = await image.evaluate((element) => ({
+      start: element.getBoundingClientRect().top + scrollY - innerHeight,
+      travel: Math.max(innerHeight, element.clientHeight),
+    }));
+    const parts = scene.locator('[role="img"]:visible [data-part]');
+    const lid = scene.locator('[role="img"]:visible [data-part="lid"]');
+    for (const progress of [0.64, 0.98]) {
+      await page.evaluate(
+        (top) => window.scrollTo(0, top),
+        geometry.start + geometry.travel * progress,
       );
-      await page.evaluate(() => document.fonts.ready);
-      const image = scene.locator('figure > div');
-      const geometry = await image.evaluate((element) => ({
-        start: element.getBoundingClientRect().top + scrollY - innerHeight,
-        travel: Math.max(innerHeight, element.clientHeight),
-      }));
-      const parts = scene.locator('[role="img"]:visible [data-part]');
-      const lid = scene.locator('[role="img"]:visible [data-part="lid"]');
-      for (const progress of [0.64, 0.98]) {
-        await page.evaluate(
-          (top) => window.scrollTo(0, top),
-          geometry.start + geometry.travel * progress,
+      await expect
+        .poll(async () => (await partPose(lid)).y)
+        .toBeCloseTo(
+          progress === 0.64 ? -230 * Math.cos((4 * Math.PI) / 180) : 0,
+          0,
         );
-        await expect
-          .poll(async () => (await partPose(lid)).y)
-          .toBeCloseTo(
-            progress === 0.64 ? -230 * Math.cos((4 * Math.PI) / 180) : 0,
-            0,
-          );
-        for (const part of await parts.all()) {
-          const bounds = await part.boundingBox();
-          expect(bounds!.y).toBeGreaterThanOrEqual(0);
-          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(
-            viewport.height,
-          );
-        }
+      for (const part of await parts.all()) {
+        const bounds = await part.boundingBox();
+        expect(bounds!.y).toBeGreaterThanOrEqual(0);
+        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
       }
     }
   }

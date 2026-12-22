@@ -137,7 +137,11 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" className={`${robotoMono.variable} ${hubotSans.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${robotoMono.variable} ${hubotSans.variable}`}
+    >
       <head>
         <script
           type="application/ld+json"

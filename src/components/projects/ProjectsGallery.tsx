@@ -1,25 +1,20 @@
 import { ArrowDown } from 'lucide-react';
 import Footer from '@/components/blog/ui/Footer';
-import { KineticSculpture } from './KineticSculpture';
+import { ContactCallout } from './ContactCallout';
+import { SandGarden } from './SandGarden';
 import { SunField } from './SunField';
-import { WorkGallery } from './WorkGallery';
+import { WorkIndex } from './WorkIndex';
 
 export function ProjectsGallery() {
   return (
     <div className="projects-gallery">
       <header className="projects-hero">
-        <p className="projects-hero__eyebrow">Projects</p>
         <h1 className="projects-hero__title">
-          I turn inefficient <br />
-          bottlenecks into <br />
-          lasting improvements<span>.</span>
+          Projects<span>.</span>
         </h1>
-        <KineticSculpture />
+        <SandGarden />
         <div className="projects-hero__copy">
-          <p>
-            A little obsession.
-            <br />A lot of making.
-          </p>
+          <p>A generalist who loves software, IT and AI infrastructure.</p>
           <a href="#selected-work" className="projects-explore">
             <span className="projects-explore__icon">
               <ArrowDown size={24} strokeWidth={1.5} aria-hidden="true" />
@@ -36,14 +31,17 @@ export function ProjectsGallery() {
       >
         <div className="projects-collection__heading">
           <h2 id="selected-work-title">
-            Selected <em>work</em>
+            Selected work
             <span aria-hidden="true">.</span>
           </h2>
         </div>
-        <WorkGallery />
+        <WorkIndex />
       </section>
 
-      <SunField />
+      <div className="projects-outro">
+        <ContactCallout />
+        <SunField />
+      </div>
       <Footer />
     </div>
   );

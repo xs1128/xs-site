@@ -35,9 +35,15 @@ export function ProjectScroll() {
       }
     };
 
-    const configure = () => {
+    const stop = () => {
       scroll?.destroy();
+      // Lenis forgets this timer, which puts its class back on <html>.
+      clearTimeout(scroll?.['_resetVelocityTimeout'] ?? undefined);
       scroll = undefined;
+    };
+
+    const configure = () => {
+      stop();
       if (preference.matches) return;
 
       scroll = new Lenis({
@@ -74,7 +80,7 @@ export function ProjectScroll() {
       if (frame !== null) cancelAnimationFrame(frame);
       sizeObserver.disconnect();
       lockObserver.disconnect();
-      scroll?.destroy();
+      stop();
     };
   }, []);
 

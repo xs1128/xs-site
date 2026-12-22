@@ -19,56 +19,20 @@ const wedge = (half: number) => {
 };
 const rays = Array.from({ length: 20 }, (_, i) => i * 18);
 
-// Phones crop the sides, so `narrow` spots stay within x 320 to 880.
+// Phones crop the sides, so every note stays within x 310 to 890.
 const notes: {
   text: string;
-  wide: [number, number];
-  narrow: [number, number];
+  at: [number, number];
   tilt: number;
   size: number;
 }[] = [
-  {
-    text: 'Based in Hsinchu, Taiwan',
-    wide: [450, 120],
-    narrow: [540, 60],
-    tilt: -4,
-    size: 22,
-  },
-  {
-    text: 'Japanese: passed N5, now on N4',
-    wide: [925, 125],
-    narrow: [690, 150],
-    tilt: 3,
-    size: 19,
-  },
-  {
-    text: 'My Mac mini never sleeps',
-    wide: [1020, 385],
-    narrow: [700, 430],
-    tilt: -2,
-    size: 21,
-  },
-  {
-    text: 'You found the sun. ☀️',
-    wide: [735, 505],
-    narrow: [565, 560],
-    tilt: 2,
-    size: 18,
-  },
-  {
-    text: 'I wish to sleep 9 hours/day',
-    wide: [215, 430],
-    narrow: [470, 500],
-    tilt: 5,
-    size: 20,
-  },
-  {
-    text: 'Say hi: hi@xsooi.com',
-    wide: [190, 215],
-    narrow: [440, 205],
-    tilt: -3,
-    size: 19,
-  },
+  // Centred over the sun: the resting beam shows it whole.
+  { text: 'Based in Hsinchu, Taiwan', at: [600, 62], tilt: -2, size: 22 },
+  { text: 'My Mac mini never sleeps', at: [745, 440], tilt: -2, size: 21 },
+  { text: 'Japanese: passed N5, now on N4', at: [640, 515], tilt: 2, size: 20 },
+  { text: 'You found the sun. ☀️', at: [600, 575], tilt: -1, size: 19 },
+  { text: 'I wish to sleep 9 hours/day', at: [455, 440], tilt: 4, size: 20 },
+  { text: 'Say hi: hi@xsooi.com', at: [425, 215], tilt: -3, size: 19 },
 ];
 
 // A fixed sun whose beam follows the pointer and lights hidden notes.
@@ -160,23 +124,16 @@ export function SunField() {
               aria-hidden="true"
               style={{ fontFamily: 'var(--font-hubot-sans), sans-serif' }}
             >
-              {(['wide', 'narrow'] as const).map((layout) => (
-                <g key={layout} className={`projects-sun__${layout}`}>
-                  {notes.map((note) => {
-                    const [x, y] = note[layout];
-                    return (
-                      <text
-                        key={note.text}
-                        x={x}
-                        y={y}
-                        fontSize={note.size}
-                        transform={`rotate(${note.tilt} ${x} ${y})`}
-                      >
-                        {note.text}
-                      </text>
-                    );
-                  })}
-                </g>
+              {notes.map(({ text, at: [x, y], tilt, size }) => (
+                <text
+                  key={text}
+                  x={x}
+                  y={y}
+                  fontSize={size}
+                  transform={`rotate(${tilt} ${x} ${y})`}
+                >
+                  {text}
+                </text>
               ))}
             </svg>
           </div>
