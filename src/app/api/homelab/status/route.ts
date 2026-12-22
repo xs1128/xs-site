@@ -57,7 +57,8 @@ export async function GET() {
       logo: logos.get(service.url) ?? service.logo,
     }));
     return Response.json(snapshot, {
-      headers: { 'Cache-Control': 'no-store' },
+      // Shared at the edge, so many open tabs cost the Mac mini one check.
+      headers: { 'Cache-Control': 'public, max-age=0, s-maxage=30' },
     });
   } catch (error) {
     console.error('Homelab status failed:', error);

@@ -31,7 +31,9 @@ describe('Homelab status feed', () => {
     const response = await GET();
     const body = await response.json();
     expect(response.status).toBe(200);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Cache-Control')).toBe(
+      'public, max-age=0, s-maxage=30',
+    );
     expect(body.checkedAt).toBe(snapshot.checkedAt);
     expect(body.services[0].httpStatus).toBe(401);
     expect(body.services[0].url).toBe('https://private.example.com/');
@@ -113,6 +115,7 @@ describe('Homelab status feed', () => {
     vi.mocked(fetch).mockRejectedValue(new Error('private diagnostic'));
     const response = await GET();
     expect(response.status).toBe(502);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toEqual({
       error: 'The homelab status could not be refreshed.',
     });
