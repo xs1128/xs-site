@@ -3,7 +3,6 @@
   align-items: center;
   height: clamp(460px, 92svh, 900px);
   overflow: hidden;
-  /* The inside of the sun: the scene above ends on this colour. */
   background: var(--color-accent);
   color: var(--color-text-on-dark);
   font-family: var(--font-display);
@@ -19,7 +18,6 @@
   letter-spacing: -0.035em;
 }
 .word {
-  /* Room for the letters' tails. */
   padding-bottom: 0.12em;
   margin-bottom: -0.12em;
   overflow: hidden;
@@ -27,7 +25,7 @@
 .word > span {
   display: block;
 }
-.word:nth-child(2) {
+.word:last-child {
   color: var(--color-text-on-light);
 }
 
@@ -40,7 +38,6 @@
   }
 }
 
-/* A module can't be reached by the global reduced-motion block. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .word > span {

@@ -20,7 +20,6 @@ test('Projects panel', async ({ page }, testInfo) => {
   await expect(
     page.getByRole('heading', { name: /^Homelab\.?$/, level: 1 }),
   ).toBeVisible();
-  // The story's own title and blurb would repeat the page's.
   await expect(
     page.getByRole('heading', { name: /^Homelab\.?$/, level: 2 }),
   ).toHaveCount(0);
@@ -216,7 +215,6 @@ test('The Mac mini opens into separate physical layers and reassembles with scro
   const power = drawing.locator('[data-part="power"]');
   const app = drawing.locator('[data-app="grafana"]');
   expect(geometry.travel).toBeGreaterThan(page.viewportSize()!.height * 2);
-  // Each part's layer box is its fill-box, so rotations pivot correctly.
   for (const part of await drawing.locator('[data-part] > svg').all()) {
     const [box, content] = await part.evaluate((svg: SVGSVGElement) => {
       const view = svg.viewBox.baseVal;
@@ -381,6 +379,7 @@ test('The site lifts apart into its layers, labels them, and settles with scroll
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects/blog');
   await expect(page).toHaveURL(/\/projects\/portfolio$/);
+  await expect(page.locator('[data-ready], [data-plain]')).toBeAttached();
   const scene = page.locator('section[data-kind="layers"]');
   await expect(scene).toBeVisible();
   await expect(scene.locator(':scope > div')).toHaveCSS('position', 'sticky');

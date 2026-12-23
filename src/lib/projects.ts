@@ -3,28 +3,21 @@ import type { LogoName } from './logos';
 export interface CaseStudy {
   problem: string;
   highlights: readonly string[];
-  // The headline also shows on the gallery panel.
   result: { headline: string; body: string };
-  // Shown as logos.
   stack: readonly LogoName[];
 }
 
 export interface Work {
   slug: string;
   title: string;
-  // One line for the gallery panel.
   tagline: string;
   description: string;
-  // Client-style work only. Without one, the project is a showcase: few
-  // words, and a page that opens on its drawing.
   caseStudy?: CaseStudy;
   repositoryUrl?: string;
   liveUrl: string;
   liveLabel?: string;
-  // Instagram handle.
   instagram?: string;
   cover: { src: string; alt: string; width: number; height: number };
-  // The gallery panel's background.
   tone: 'dark' | 'light';
 }
 
@@ -95,7 +88,7 @@ export const projects: readonly Project[] = [
   {
     slug: 'portfolio',
     title: 'Portfolio & Blog',
-    tagline: 'Two sites merged into one.',
+    tagline: 'Under construction since day one.',
     description:
       'One site with two jobs: an introduction to me, and a notebook where I write about what I build.',
     repositoryUrl: 'https://github.com/xs1128/site',
@@ -127,7 +120,6 @@ export const projects: readonly Project[] = [
 
 const [homelab, site] = projects;
 
-// Hand-copied from the public profile; update `asOf` with the numbers.
 const confession = {
   followers: '2,340',
   posts: '728',

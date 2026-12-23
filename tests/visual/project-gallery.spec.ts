@@ -6,7 +6,6 @@ async function sandImage(page: Page) {
   return createHash('sha256').update(pixels).digest('hex');
 }
 
-// Turned-over grains differ from before, so the sand is compared with itself.
 async function expectStill(page: Page) {
   await expect
     .poll(
@@ -20,7 +19,6 @@ async function expectStill(page: Page) {
     .toBe(true);
 }
 
-// Panels pass sideways, so ask what is really in the middle of the screen.
 async function expectOnTop(page: Page, name: string) {
   await expect
     .poll(() =>
@@ -173,7 +171,6 @@ test('Explore scrolls smoothly to the gallery and respects reduced motion', asyn
         new Promise<number[]>((resolve) => {
           const positions: number[] = [];
           const started = performance.now();
-          // A busy machine can take a while to click, so wait for the arrival.
           const sample = () => {
             positions.push(scrollY);
             const passed = performance.now() - started;
@@ -246,7 +243,6 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
-  // In screens: how far down the scroll is from the first project.
   const at = (screens: number) =>
     page.evaluate(async (screens) => {
       const reel = document.querySelector('.projects-reel')!;
@@ -272,7 +268,6 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
   expect(across(await at(0))).toEqual([0, 1, 2]);
   const between = await at(0.5);
   expect(across(between)).toEqual([-0.5, 0.5, 1.5]);
-  // Pinned, with the names in place.
   for (const { down, names } of between) {
     expect(down).toBe(0);
     expect(names).toBe(0);
@@ -283,17 +278,13 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
   expect(across(after)).toEqual([-2, -1, 0]);
   expect(after[2].down).toBe(-0.5);
 
-  // Without motion, the panels are a plain column.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const column = await at(1);
   expect(across(column)).toEqual([0, 0, 0]);
   expect(column.map(({ down }) => down)).toEqual([-1, 0, 1]);
 });
 
-// Drawn by the processor, one frame can take seconds.
 const patient = expect.configure({ timeout: 20_000 });
-// The test browser has no graphics chip, and the scene would step aside. A small
-// window keeps the frames quick.
 const drawAnyway = async (page: Page, isMobile: boolean) => {
   await page.setViewportSize(
     isMobile ? { width: 320, height: 480 } : { width: 640, height: 400 },
@@ -308,7 +299,7 @@ const drawAnyway = async (page: Page, isMobile: boolean) => {
   });
 };
 
-test('The sun moves with the scroll, a drag or a key, and its shadow is two letters', async ({
+test('The sun moves with the scroll, a drag or a key, and the leaves spell two letters', async ({
   page,
   isMobile,
 }) => {
@@ -316,7 +307,7 @@ test('The sun moves with the scroll, a drag or a key, and its shadow is two lett
   await drawAnyway(page, isMobile);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects/portfolio');
-  const day = page.getByLabel('A day in the sand');
+  const day = page.getByLabel('A day by the mangrove');
   const sun = page.getByRole('slider', { name: 'Move the sun' });
   const menu = page.getByRole('button', { name: 'Open navigation menu' });
   await expect(day).toHaveAttribute('data-ready', '', { timeout: 20_000 });
@@ -324,13 +315,12 @@ test('The sun moves with the scroll, a drag or a key, and its shadow is two lett
 
   const go = (time: number) =>
     day.evaluate((section: HTMLElement, time) => {
-      // The day is the first part of the way; then the stone opens.
       const track = (section.offsetHeight - innerHeight) * 0.66;
       scrollTo({ top: track * time, behavior: 'instant' });
     }, time);
   for (const [time, value, heading] of [
-    [0.26, /an X/, /^Warm/],
-    [0.7, /an S/, /^Calm/],
+    [0.26, /an X/, /^Day one/],
+    [0.7, /an S/, /^I refine/],
   ] as const) {
     await go(time);
     await patient(sun).toHaveAttribute('aria-valuetext', value);
@@ -343,11 +333,9 @@ test('The sun moves with the scroll, a drag or a key, and its shadow is two lett
   await go(1);
   await patient(sun).toHaveAttribute('aria-valuetext', 'Night');
   await patient(menu).toHaveAttribute('data-tone', 'dark');
-  // The way ends inside the sun, which is bright.
   await go(1 / 0.66);
   await patient(menu).toHaveAttribute('data-tone', 'light');
 
-  // Dragging the sun scrolls the page: there is only one time of day.
   await go(0);
   await patient(sun).toHaveAttribute('aria-valuenow', '0');
   const { width } = page.viewportSize()!;
@@ -366,7 +354,45 @@ test('The sun moves with the scroll, a drag or a key, and its shadow is two lett
   await patient(sun).toHaveAttribute('aria-valuetext', 'Sunrise');
 });
 
-test('One can be the person on the sand, climb the stones, and go back', async ({
+test('The person strolls about on their own, and one can see through their eyes', async ({
+  page,
+  isMobile,
+}) => {
+  test.slow();
+  await drawAnyway(page, isMobile);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/projects/portfolio');
+  const day = page.getByLabel('A day by the mangrove');
+  const person = page.getByRole('button', { name: /^See through/ });
+  const place = () => person.evaluate((e) => e.style.translate);
+  await patient(day).toHaveAttribute('data-ready', '');
+  await patient(person).toBeVisible();
+  const start = await place();
+  await patient.poll(place).not.toBe(start);
+
+  await person.focus();
+  await patient
+    .poll(async () => {
+      const before = await place();
+      await page.waitForTimeout(400);
+      return (await place()) === before;
+    })
+    .toBe(true);
+  await person.press('Enter');
+  await patient(day).toHaveAttribute('data-person', /./);
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeFocused();
+  for (const name of ['Walk', 'Push', 'Climb'])
+    await expect(page.getByRole('button', { name })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pause' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await patient(day).toHaveAttribute('data-person', '');
+  await patient(person).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
+});
+
+test('Without motion the person waits until told to go on', async ({
   page,
   isMobile,
 }) => {
@@ -374,26 +400,22 @@ test('One can be the person on the sand, climb the stones, and go back', async (
   await drawAnyway(page, isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/projects/portfolio');
-  const day = page.getByLabel('A day in the sand');
-  const person = page.getByRole('button', { name: /^Be this person/ });
+  const day = page.getByLabel('A day by the mangrove');
+  const person = page.getByRole('button', { name: /^See through/ });
   await patient(day).toHaveAttribute('data-ready', '');
+  await patient(person).toBeVisible();
+  const start = await person.evaluate((e) => e.style.translate);
+  await page.waitForTimeout(2500);
+  expect(await person.evaluate((e) => e.style.translate)).toBe(start);
+
   await person.press('Enter');
-  await patient(day).toHaveAttribute('data-person', 'stands');
-  await expect(page.getByRole('button', { name: 'Go back' })).toBeFocused();
-  const top = await page.evaluate(() => scrollY);
-
-  // Nobody steers: he knows the way up, and the eye steps back to see it.
-  await page.getByRole('button', { name: 'Climb' }).press('Enter');
-  await patient(day).toHaveAttribute('data-person', 'climbs');
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pause' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
-  expect(await page.evaluate(() => scrollY)).toBe(top);
-
-  await page.keyboard.press('Escape');
-  await patient(day).toHaveAttribute('data-person', '');
-  await expect(person).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
+  await patient(day).toHaveAttribute('data-person', /./);
+  await page.getByRole('button', { name: 'Go on' }).press('Enter');
+  await page.getByRole('button', { name: 'Go back' }).press('Enter');
+  await patient(person).toBeVisible();
+  await patient
+    .poll(() => person.evaluate((e) => e.style.translate))
+    .not.toBe(start);
 });
 
 test('Without motion only a hand moves the sun, and without WebGL the words stay', async ({
@@ -404,17 +426,15 @@ test('Without motion only a hand moves the sun, and without WebGL the words stay
   await drawAnyway(page, isMobile);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/projects/portfolio');
-  const day = page.getByLabel('A day in the sand');
+  const day = page.getByLabel('A day by the mangrove');
   const sun = page.getByRole('slider', { name: 'Move the sun' });
   await expect(day).toHaveAttribute('data-ready', '', { timeout: 20_000 });
   await patient(sun).toHaveAttribute('aria-valuetext', /an X/);
-  // One screen, and its words lie below the title.
   const title = (await page.locator('h1').boundingBox())!;
-  const warm = (await page
-    .getByRole('heading', { name: /^Warm/ })
+  const words = (await page
+    .getByRole('heading', { name: /^Day one/ })
     .boundingBox())!;
-  expect(warm.y).toBeGreaterThan(title.y + title.height);
-  // Focus may bring the sun into view; the keys then leave the page alone.
+  expect(words.y).toBeGreaterThan(title.y + title.height);
   await sun.focus();
   const top = await page.evaluate(() => scrollY);
   for (let i = 0; i < 5; i++) await sun.press('PageUp');
@@ -426,7 +446,7 @@ test('Without motion only a hand moves the sun, and without WebGL the words stay
   });
   await page.reload();
   await expect(day).toHaveAttribute('data-plain', 'true');
-  for (const name of [/^Warm/, /^Calm/])
+  for (const name of [/^Day one/, /^I refine/])
     await expect(page.getByRole('heading', { name })).toHaveCSS('opacity', '1');
   await patient(sun).toHaveCount(0);
 });
@@ -443,7 +463,6 @@ test('A case study shows on its first screen that more follows', async ({
     await page.goto(`/projects/${slug}`);
     const more = page.getByRole('link', { name: `More about ${title}` });
     await expect(more).toBeInViewport({ ratio: 1 });
-    // It moves for a moment, then rests.
     expect(
       await more
         .locator('svg')
@@ -491,7 +510,6 @@ test('Tabs stay pinned on project pages and switch between projects', async ({
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(tab).toHaveAttribute('aria-current', 'page');
     await expect(tabs.locator('[aria-current]')).toHaveCount(1);
-    // At the very top the menu bar lies over them, and must not catch clicks.
     for (const link of await tabs.getByRole('link').all())
       await link.click({ trial: true });
     await expect(menu).toHaveAttribute(
@@ -622,7 +640,6 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
         const box = (part: string) => {
           const element = panel.querySelector(`.projects-${part}`)!;
           const outer = element.getBoundingClientRect();
-          // Across, the words themselves: a wrapped title leaves its box wider.
           const words = document.createRange();
           words.selectNodeContents(element);
           const inner = part === 'art' ? outer : words.getBoundingClientRect();
@@ -644,7 +661,6 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
     );
     expect(panels).toHaveLength(3);
     for (const { title, copy, action, index } of panels) {
-      // Clear of the menu button, and of each other.
       expect(title.top).toBeGreaterThan(60);
       expect(title.right).toBeLessThanOrEqual(viewport.width);
       expect(copy.top).toBeGreaterThan(title.bottom);
@@ -657,7 +673,6 @@ test('Gallery stays readable and within the viewport on phones and tablets', asy
     expect(art.left > title.right || art.bottom < title.top).toBe(true);
     if (viewport.width <= 640) {
       const title = await page.getByRole('heading', { level: 1 }).boundingBox();
-      // The letters take their place once they are worked out.
       await expect(
         page.locator('.projects-sand__letter').first(),
       ).toHaveAttribute('style', /translate/);
@@ -685,7 +700,6 @@ test('The sand rests until it is touched, then comes to rest again', async ({
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveCSS('opacity', '1');
-  // A fingertip shows that the sand can be touched.
   const finger = page.locator('.projects-sand__finger');
   await expect(finger).toHaveAttribute('data-shown', 'true');
   await expect(finger).not.toHaveAttribute('data-shown', 'true');
@@ -701,7 +715,6 @@ test('The sand rests until it is touched, then comes to rest again', async ({
   await expect.poll(() => sandImage(page)).not.toBe(rest);
   await expectStill(page);
 
-  // Each letter can be pulled away on its own, and slides home.
   const [x, s] = await page.locator('.projects-sand__letter').all();
   const home = [(await x.boundingBox())!, (await s.boundingBox())!];
   const left = async (letter: typeof x) => (await letter.boundingBox())!.x;
@@ -714,7 +727,6 @@ test('The sand rests until it is touched, then comes to rest again', async ({
   await page.mouse.move(cx - 60, cy - 30, { steps: 8 });
   await expect.poll(() => left(x)).toBeLessThan(home[0].x - 40);
   expect(await left(s)).toBeCloseTo(home[1].x, 0);
-  // Pushed into the other one, it shoves it aside.
   await page.mouse.move(cx + 50, cy, { steps: 8 });
   await expect.poll(() => left(s)).toBeGreaterThan(home[1].x + 10);
   await page.mouse.up();
