@@ -600,7 +600,7 @@
   justify-content: center;
   gap: 10px;
   min-height: 52px;
-  padding: 12px 22px;
+  padding: 12px clamp(12px, 6vw, 22px);
   background: var(--color-about-bg);
   color: var(--color-text-on-dark);
   font-size: var(--text-body);
@@ -980,7 +980,8 @@
     flex-wrap: nowrap;
   }
   .projects-work__links .projects-button {
-    padding-inline: 14px;
+    gap: 8px;
+    padding-inline: 12px;
   }
   .projects-nav {
     top: 16px;
