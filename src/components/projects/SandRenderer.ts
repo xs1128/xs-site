@@ -1,8 +1,6 @@
 import { LOOSE, STILL, type SandGrid } from './sand-grid';
 import { ACROSS, getLetterFields } from './sand-mark';
 
-// One pass over a grid of points. The raked lines are drawn per pixel; each point
-// adds how the loose sand lies there.
 const vertexSource = `
 attribute vec2 spot;
 attribute vec3 flow;
@@ -25,11 +23,11 @@ const fragmentSource = `
 precision highp float;
 varying vec2 at;
 varying vec3 parted;
-varying vec4 loose; // height, how far the raking is wiped out, two slopes
+varying vec4 loose;
 varying float turns;
 uniform vec2 size;
-uniform vec3 letters[2]; // centre, scale
-uniform vec3 areas[2]; // the textures' width, height and texel, unscaled
+uniform vec3 letters[2];
+uniform vec3 areas[2];
 uniform sampler2D faces[2];
 uniform sampler2D shades[2];
 uniform vec3 sand;
@@ -39,17 +37,13 @@ uniform float pixel;
 
 const vec3 LIGHT = vec3(-0.5, -0.62, 0.605);
 const vec3 WARM = vec3(1.0, 0.93, 0.84);
-// Across the rake lines, and along them.
 const vec2 ACROSS = vec2(${ACROSS});
 
-// Lower relief behind the text: the left on wide screens, all but a band in
-// the middle on phones.
 float relief() {
   if (size.x > 640.0) return mix(0.34, 1.0, smoothstep(0.34, 0.66, at.x / size.x));
   return mix(0.34, 1.0, smoothstep(130.0, 75.0, abs(at.y - size.y * 0.47)));
 }
 
-// Three random numbers for a cell, without sin(): phones lose its digits.
 vec3 random(vec2 cell) {
   vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.103, 0.0973));
   p += dot(p, p.yxz + 33.33);
@@ -65,7 +59,6 @@ vec2 clumps(vec2 p) {
     mix(random(cell + vec2(0.0, 1.0)).xy, random(cell + 1.0).xy, f.x), f.y) - 0.5;
 }
 
-// The nearest grain: which way it faces, how pale it is, and how close.
 vec4 grain(vec2 p, float seedling) {
   vec2 cell = floor(p);
   vec4 found = vec4(0.0);
@@ -84,7 +77,6 @@ vec4 grain(vec2 p, float seedling) {
   return found;
 }
 
-// A letter's shadow and glow on what lies under it, then the letter.
 void place(vec3 letter, vec3 area, sampler2D face, sampler2D shade, inout vec3 color) {
   vec2 spot = (at - letter.xy) / (area.xy * letter.z) + 0.5;
   if (spot.x < 0.0 || spot.y < 0.0 || spot.x > 1.0 || spot.y > 1.0) return;
@@ -97,7 +89,6 @@ void place(vec3 letter, vec3 area, sampler2D face, sampler2D shade, inout vec3 c
   float inside = clamp((top.b - 0.5) * 3.0 * area.z * letter.z / pixel + 0.5, 0.0, 1.0);
   if (inside <= 0.0) return;
   vec2 b = (top.rg * 255.0 - 128.0) / 127.0;
-  // Matte, like unglazed clay: no highlight, soft shade, a little tooth.
   vec2 tooth = random(floor((at - letter.xy) / pixel) + 512.0).xy - 0.5;
   vec3 m = normalize(vec3(b + 0.09 * tooth, sqrt(max(1.0 - dot(b, b), 0.0))));
   float soft = 0.5 + 0.5 * dot(m, LIGHT);
@@ -106,15 +97,14 @@ void place(vec3 letter, vec3 area, sampler2D face, sampler2D shade, inout vec3 c
 }
 
 void main() {
-  // The rake's path: long, slightly wavy lines.
+  float mound = loose.x, unraked = loose.y;
+  vec2 slope = loose.zw;
   float wave = at.x * 0.0052 + at.y * 0.0021;
   float line = dot(at, ACROSS) + 17.0 * sin(wave) + 6.0 * sin(at.x * 0.0127 + 1.3);
   vec2 g = ACROSS + 17.0 * cos(wave) * vec2(0.0052, 0.0021) +
     vec2(6.0 * 0.0127 * cos(at.x * 0.0127 + 1.3), 0.0);
-  // The rake leaves crumbs, so no edge is quite straight.
   vec2 crumbs = clumps(at / 5.0) + 0.6 * clumps(at / 2.3);
   line += 1.7 * crumbs.x;
-  // The lines part around the letters.
   line += parted.x;
   g += parted.yz;
 
@@ -122,22 +112,19 @@ void main() {
   float t = fract(line / gap);
   float edge = min(t, 1.0 - t);
   float soft = clamp(steep * pixel / gap * 1.6, 0.05, 0.5);
-  float height = relief() * (1.0 - loose.y) * smoothstep(0.05, 0.4, steep) *
+  float height = relief() * (1.0 - unraked) * smoothstep(0.05, 0.4, steep) *
     smoothstep(0.75, 0.25, steep * pixel / gap);
   float tilt = cos(3.14159 * t) * smoothstep(0.0, soft + 0.12, edge);
-  // Grains never stretch. Where sand was moved, other grains came to the top.
   vec4 speck = grain(mat2(0.83, 0.56, -0.56, 0.83) * at / 2.0, 37.0 * mod(floor(turns), 64.0));
-  // Calmer behind the text, like the ridges.
   float rough = mix(0.55, 1.0, relief());
   vec2 slant = -tilt * 0.85 * height * g / max(steep, 0.001) +
-    rough * (0.42 * speck.xy + (0.3 + 0.5 * loose.y) * crumbs) - loose.zw;
+    rough * (0.42 * speck.xy + (0.3 + 0.5 * unraked) * crumbs) - slope;
   vec3 n = normalize(vec3(slant, 1.0));
 
   float lit = max(dot(n, LIGHT), 0.0) / LIGHT.z;
   float groove = mix(1.0, smoothstep(-0.12, 0.34, edge), 0.5 * height);
   vec3 color = sand * (0.28 + 0.78 * lit * lit) * groove *
-    clamp(1.0 + 0.03 * loose.x, 0.55, 1.2);
-  // Mixed grains: mostly charcoal, some pale, a few that catch the light.
+    clamp(1.0 + 0.03 * mound, 0.55, 1.2);
   color *= 1.0 + rough * (0.75 * (speck.z - 0.5) - 0.5 * speck.w);
   color += WARM * rough * 0.05 * smoothstep(0.93, 1.0, speck.z) * lit;
   color += WARM * rough * 0.3 * step(0.988, speck.z) * smoothstep(1.0, 1.5, lit);

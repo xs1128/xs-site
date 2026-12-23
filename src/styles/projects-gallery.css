@@ -4,8 +4,6 @@
 :root:has(.projects-gallery) {
   scroll-behavior: smooth;
 }
-/* Text left, picture right. The picture never fills a wide screen: the art
-   would blur. */
 .projects-detail {
   font-family: var(--font-display);
 }
@@ -14,7 +12,6 @@
   isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Short enough for the case study to start on the first screen. */
   height: clamp(440px, 70svh, 720px);
   background: var(--color-about-bg);
   color: var(--color-text-on-dark);
@@ -23,7 +20,6 @@
   position: relative;
   order: 1;
 }
-/* Keeps the nav readable over bright art. */
 .projects-detail__hero .projects-art::after {
   background: linear-gradient(
     180deg,
@@ -31,7 +27,6 @@
     transparent 30%
   );
 }
-/* The torn sticker: shown whole, clear of the nav. */
 .projects-detail__hero .projects-art[data-work='nthu-confession']::after {
   background: none;
 }
@@ -42,7 +37,6 @@
   object-fit: contain;
   object-position: center;
 }
-/* Sits on the hero's lower edge and points at what follows. */
 .projects-detail__more {
   position: absolute;
   z-index: 1;
@@ -60,7 +54,6 @@
   transition: background-color 180ms ease;
 }
 .projects-detail__more svg {
-  /* Three times, then it rests: under the 5 seconds WCAG 2.2.2 allows. */
   animation: projects-more 1.4s var(--ease-in-out-soft) 700ms 3;
 }
 .projects-detail__intro {
@@ -75,7 +68,6 @@
   text-wrap: pretty;
 }
 .projects-showcase {
-  /* Title above the sun, links down on the sand. */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -86,7 +78,6 @@
 .projects-showcase .projects-detail__title {
   margin-bottom: 0;
 }
-/* The story pads itself with the gutter; this adds the rest of the edge. */
 .projects-detail__story {
   padding: 0 calc(var(--project-edge) - var(--project-gutter));
 }
@@ -109,7 +100,6 @@
   justify-content: space-between;
   color: var(--color-text-on-light);
   font-family: var(--font-display);
-  /* The bar's empty middle lies over the tabs: let clicks through. */
   pointer-events: none;
 }
 .projects-nav :is(a, button) {
@@ -167,7 +157,6 @@
 .projects-hero {
   position: relative;
   isolation: isolate;
-  /* Short of the screen, so the project list shows below it. */
   height: clamp(540px, 68svh, 760px);
   overflow: hidden;
   padding: 88px var(--project-edge) 0;
@@ -227,7 +216,6 @@
 .projects-explore:active .projects-explore__icon {
   transform: scale(0.95);
 }
-/* Fills the hero, behind its text. */
 .projects-sand {
   position: absolute;
   z-index: 0;
@@ -238,14 +226,12 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  /* Swipes up and down still scroll the page. */
   touch-action: pan-y;
   transition: opacity 500ms ease;
 }
 .projects-sand__canvas[data-ready='true'] {
   opacity: 1;
 }
-/* The letters are drawn on the canvas; these are where they can be held. */
 .projects-sand__letter {
   position: absolute;
   top: 0;
@@ -256,7 +242,6 @@
 .projects-sand__letter[data-held='true'] {
   cursor: grabbing;
 }
-/* A fingertip that shows, now and then, what the sand is for. */
 .projects-sand__finger {
   position: absolute;
   top: -24px;
@@ -289,18 +274,13 @@
 .projects-collection__heading h2 > span {
   color: var(--color-accent);
 }
-/* One screen per project, edge to edge. Past 1920px the art would blur, so the
-   sides stay clear. */
 .projects-reel {
   --panel: max(100svh, 480px);
   --side: max(0px, (100vw - 1920px) / 2);
-  /* What a phone's browser bars hide while they show. */
   --bars: 0px;
   position: relative;
   clip-path: inset(0 var(--side));
 }
-/* How far down each panel's turn starts: the target for links, and the panel's
-   own motion. */
 .projects-reel__mark {
   position: absolute;
   top: calc(var(--at) * var(--panel));
@@ -319,7 +299,6 @@
 }
 .projects-panel[data-tone='light'] {
   background: var(--color-accent);
-  /* Charcoal alone is too faint for small text on the accent (3.6:1). */
   color: color-mix(in srgb, var(--color-text-on-light) 50%, black);
 }
 .projects-panel h3 {
@@ -414,7 +393,6 @@
   border-top-color: currentColor;
   font-weight: 700;
 }
-/* Keeps the words readable, and the menu button in the corner. */
 .projects-panel[data-tone='dark'] .projects-art::after {
   background:
     linear-gradient(
@@ -428,7 +406,6 @@
       transparent 68%
     );
 }
-/* A torn sticker: shown whole. */
 .projects-panel[data-work='nthu-confession'] .projects-art {
   inset: auto var(--project-edge) auto auto;
   top: calc(50% - 32px);
@@ -438,7 +415,6 @@
   overflow: visible;
   background: none;
 }
-/* Tall art, faded into the charcoal. */
 .projects-panel[data-work='portfolio'] .projects-art {
   left: auto;
   right: var(--project-edge);
@@ -482,7 +458,6 @@
   inset: 0;
   pointer-events: none;
 }
-/* Out of sight, their loading shimmer would keep the page busy. */
 .projects-banner,
 .projects-footer {
   content-visibility: auto;
@@ -509,7 +484,6 @@
 .projects-banner .projects-art {
   left: 50%;
 }
-/* Its torn paper edge would show at the side. */
 .projects-banner [data-work='nthu-confession'] .projects-art__image {
   scale: 1.05;
 }
@@ -748,8 +722,6 @@
   width: 100%;
   height: 100%;
 }
-/* Solid enough to read over any page. Below 960px it moves within thumb reach:
-   the nav bar fills the top. */
 .projects-tabs {
   position: fixed;
   z-index: 4;
@@ -780,7 +752,6 @@
   background: var(--color-landing-bg);
   color: var(--color-text-on-light);
 }
-/* Upright phones and tablets: picture on top, words below. */
 @media (max-width: 960px) and (orientation: portrait) {
   .projects-panel__link {
     padding-bottom: calc(116px + var(--bars));
@@ -824,7 +795,6 @@
     top: 76px;
     right: 50%;
     bottom: auto;
-    /* What is left above two lines of title and the rest of the words. */
     width: min(84vw, 100svh - 384px - 2 * min(15vw, 11svh));
     translate: 50% 0;
   }
@@ -884,7 +854,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Sideways only where a whole panel fits; otherwise the panels are a column. */
   @media (min-height: 480px) {
     .projects-reel {
       --bars: calc(100lvh - 100svh);
@@ -894,7 +863,6 @@
     .projects-reel__stage {
       position: sticky;
       top: 0;
-      /* Not hidden: that could still be scrolled sideways by the browser. */
       overflow: clip;
     }
     .projects-reel__track {
@@ -912,8 +880,6 @@
       }
     }
     @supports (animation-timeline: view()) {
-      /* Slows down at every project, so each one gets its moment. The names
-         move the other way, so they stay in place. */
       .projects-reel__track,
       .projects-panel__index {
         animation: projects-reel-turn ease-in-out both;
@@ -927,7 +893,6 @@
       .projects-panel:not(:first-child) .projects-art__image {
         animation-name: projects-art-pass;
       }
-      /* Its edge would show against the charcoal. */
       @media (max-width: 960px) and (orientation: portrait) {
         .projects-panel[data-work='portfolio'] .projects-art__image {
           animation-name: projects-art-arrive;
@@ -950,13 +915,11 @@
       animation-timeline: --projects-hero;
       animation-range: exit 0% exit 100%;
     }
-    /* The first picture opens up from the page's margins to the full width. */
     .projects-reel {
       animation: projects-reel-open linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
     }
-    /* The picture settles as its panel arrives. */
     .projects-panel .projects-art__image {
       animation: projects-art-arrive linear both;
       animation-timeline: var(--timeline);
@@ -980,7 +943,6 @@
     translate: 14vw;
   }
 }
-/* One stop per project: add stops here when a project is added. */
 @keyframes projects-reel-turn {
   50% {
     transform: translateX(-100%);
@@ -1161,7 +1123,6 @@
   }
 }
 
-/* A picture grows into its page's hero, under the pinned tabs. */
 ::view-transition-group(project-tabs) {
   z-index: 1;
 }
@@ -1172,8 +1133,6 @@
   animation-duration: 450ms;
   animation-timing-function: var(--ease-in-out-soft);
 }
-/* The crops differ in shape: fill the moving box instead of stretching, and
-   swap early so the picture never shows double. */
 ::view-transition-old(.project-art),
 ::view-transition-new(.project-art) {
   height: 100%;

@@ -7,8 +7,6 @@ export interface ShareCard {
   image: { url: string; width: number; height: number; alt?: string };
 }
 
-// Next merges metadata shallowly: a page that sets only some openGraph fields
-// loses the rest, and one that skips twitter shows the home page's card.
 export function shareMetadata({
   title,
   description,

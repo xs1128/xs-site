@@ -19,14 +19,12 @@ const wedge = (half: number) => {
 };
 const rays = Array.from({ length: 20 }, (_, i) => i * 18);
 
-// Phones crop the sides, so every note stays within x 310 to 890.
 const notes: {
   text: string;
   at: [number, number];
   tilt: number;
   size: number;
 }[] = [
-  // Centred over the sun: the resting beam shows it whole.
   { text: 'Based in Hsinchu, Taiwan', at: [600, 62], tilt: -2, size: 22 },
   { text: 'My Mac mini never sleeps', at: [745, 440], tilt: -2, size: 21 },
   { text: 'Japanese: passed N5, now on N4', at: [640, 515], tilt: 2, size: 20 },

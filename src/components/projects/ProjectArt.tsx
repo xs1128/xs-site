@@ -4,9 +4,6 @@ import { useState, ViewTransition } from 'react';
 import Image from 'next/image';
 import type { Work } from '@/lib/projects';
 
-// Panels can be a full screen tall, so art is sized from the height too. All
-// crops share one value: the browser then reuses the file, and a picture can grow
-// into a page's hero without a blank frame.
 function artSizes({ width, height }: Work['cover']) {
   const tall = `${Math.round((100 * width) / height)}svh`;
   const full = `max(100vw, ${tall})`;
@@ -19,11 +16,9 @@ export interface ProjectArtProps {
   project: Work;
   loading?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'low';
-  // Off for art that no page's hero continues, or it slides across the text.
   travels?: boolean;
 }
 
-// The same name on two pages makes the picture travel between them.
 export function ProjectArt({
   project,
   loading = 'eager',

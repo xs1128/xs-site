@@ -5,14 +5,11 @@ import Link from 'next/link';
 import { ArrowLeft, Menu } from 'lucide-react';
 import { FullScreenNav } from '@/components/navigation/FullScreenNav';
 
-// Coloured surfaces the pinned menu button can sit over: charcoal, unless they
-// carry a light tone.
 const SURFACES =
   '.projects-hero, .projects-panel, .projects-banner, .projects-detail__hero, .projects-sun__frame, [data-surface]';
 
 export interface ProjectNavigationProps {
   appearance?: 'paper' | 'dark';
-  // The project this page shows. Adds the way back to its panel.
   current?: string;
 }
 
@@ -32,12 +29,10 @@ export function ProjectNavigation({
     const surfaces = document.querySelectorAll(SURFACES);
     const under = new Set<Element>();
     let observer: IntersectionObserver | null = null;
-    // Pinned panels lie on top of each other: the last one shows.
     const look = () => {
       const top = [...surfaces].findLast((el) => under.has(el));
       setOnLight(!top || top.getAttribute('data-tone') === 'light');
     };
-    // The day on the Portfolio & Blog page turns dark while it is pinned.
     const tones = new MutationObserver(look);
     surfaces.forEach((el) =>
       tones.observe(el, { attributeFilter: ['data-tone'] }),
@@ -77,7 +72,6 @@ export function ProjectNavigation({
         data-appearance={appearance}
         aria-label="Projects navigation"
       >
-        {/* The gallery needs no way back: the menu links to the site. */}
         {current && (
           <Link
             href={`/projects#work-${current}`}

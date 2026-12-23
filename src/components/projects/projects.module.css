@@ -630,7 +630,6 @@
   }
 }
 
-/* The pinned tabs sit above the drawing, not on it. */
 @media (min-width: 961px) and (min-height: 601px) {
   .storyPanel {
     padding-top: 88px;

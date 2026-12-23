@@ -37,7 +37,6 @@ export function ProjectScroll() {
 
     const stop = () => {
       scroll?.destroy();
-      // Lenis forgets this timer, which puts its class back on <html>.
       clearTimeout(scroll?.['_resetVelocityTimeout'] ?? undefined);
       scroll = undefined;
     };

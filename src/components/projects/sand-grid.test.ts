@@ -81,11 +81,9 @@ describe('sand grid', () => {
     const grid = createSandGrid(1600, 1200);
     const [{ flow }] = getLetterFields();
     part(grid, [{ flow, x: 800, y: 600 }], 1);
-    // On the X's crossing, the step aside cancels the line's own position.
     const [x, y, aside] = grid.still.slice(near(grid, 800, 600) * STILL);
     const own = (x - 800) * ACROSS[0] + (y - 600) * ACROSS[1];
     expect(aside + own).toBeCloseTo(0, 0);
-    // At the edge of the solved area it has faded to nothing.
     for (let column = 0; column < flow.columns; column++)
       expect(Math.abs(flow.values[(flow.columns + column) * 3])).toBeLessThan(
         0.05,

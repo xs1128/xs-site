@@ -75,7 +75,6 @@ export function ProjectScene({
         Math.max(0, ((sticky ? 0 : innerHeight) - top) / travel),
       );
 
-      // Ease in towards the drawing, as the access-camera keyframes do.
       // Transform updates avoid React renders.
       image.style.transform =
         sticky && !portrait.matches

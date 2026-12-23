@@ -7,7 +7,6 @@ export interface ProjectBannerProps {
   project: Work;
 }
 
-// "Next project", at the end of every project page.
 export function ProjectBanner({ project }: ProjectBannerProps) {
   return (
     <Link

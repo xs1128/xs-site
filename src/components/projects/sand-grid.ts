@@ -2,23 +2,17 @@ import type { LetterField } from './sand-mark';
 
 export const STILL = 5;
 export const LOOSE = 5;
-// Steeper than this, sand slides.
 const REPOSE = 0.6;
 
 export interface SandGrid {
   columns: number;
   rows: number;
   cell: [number, number];
-  // Per point: x, y, how far the letters bend the raked line there, and that
-  // bend's two slopes.
   still: Float32Array;
-  // Per point: height, how far the raking is wiped out, the height's two slopes,
-  // and how often the grains there have been turned over.
   loose: Float32Array;
 }
 
 export function createSandGrid(width: number, height: number): SandGrid {
-  // About 6px apart, and few enough for 16-bit indices on any screen.
   const step = Math.max(6, Math.sqrt((width * height) / 56000));
   const columns = Math.ceil(width / step) + 1;
   const rows = Math.ceil(height / step) + 1;
@@ -32,8 +26,6 @@ export function createSandGrid(width: number, height: number): SandGrid {
   return { columns, rows, cell, still, loose };
 }
 
-// Presses a round dent and piles what came out around it, mostly ahead of the
-// way it moves. Sand is only moved: none is made or lost, away from the edges.
 function dig(
   { columns, rows, cell, loose }: SandGrid,
   x: number,
@@ -84,7 +76,6 @@ function dig(
   }
 }
 
-// Drags a round tip through the sand from one place to another.
 export function plough(
   grid: SandGrid,
   fromX: number,
@@ -111,7 +102,6 @@ export function plough(
   }
 }
 
-// Lets steep piles slide.
 export function slide({ columns, rows, cell, loose }: SandGrid) {
   for (const [step, span, lastColumn, lastRow] of [
     [LOOSE, cell[0], columns - 1, rows],
@@ -131,8 +121,6 @@ export function slide({ columns, rows, cell, loose }: SandGrid) {
       }
 }
 
-// Levels the sand and rakes it again, a little at a time, and refreshes the
-// slopes for the light. Returns false once it is flat.
 export function settle(grid: SandGrid, keep: number) {
   const { columns, rows, cell, loose } = grid;
   let most = 0;
@@ -163,7 +151,6 @@ export function settle(grid: SandGrid, keep: number) {
   return true;
 }
 
-// Parts the raked lines around the letters' places.
 export function part(
   { still }: SandGrid,
   letters: { flow: LetterField['flow']; x: number; y: number }[],

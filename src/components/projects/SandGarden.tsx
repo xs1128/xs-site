@@ -11,7 +11,6 @@ import {
   prepareLetterFields,
 } from './sand-mark';
 
-// Where the letters rest, clear of the headline.
 function markHome(width: number, height: number) {
   const [x, y, wide] =
     width <= 640
@@ -22,18 +21,10 @@ function markHome(width: number, height: number) {
   return { x, y, scale: wide / MARK.width };
 }
 
-// The pointer's tip, in px.
 const TIP = { radius: 32, depth: 13 };
 const CUE = { wait: 900, every: 10000, draw: 1300 };
-// Whoever has pressed the sand knows it can be touched.
 let learned = false;
 
-// The hero's backdrop: raked sand around an X and an S. Still until it is
-// touched, so it needs no pause button and draws no frames at rest. The pointer
-// digs a groove, each letter ploughs through when dragged (and shoves the other
-// one aside), and then the sand levels out and is raked again. Until
-// it is pressed, a fingertip draws a short groove now and then, to show that it
-// can be touched.
 export function SandGarden() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handlesRef = useRef<HTMLDivElement>(null);
@@ -68,10 +59,8 @@ export function SandGarden() {
       homeY: 0,
       speedX: 0,
       speedY: 0,
-      // Close enough to a circle for one letter to push the other.
       reach: (shape.width + shape.height) * 0.22,
     }));
-    // The hand trails the pointer a little, so the sand feels heavy.
     let pointer: { x: number; y: number } | null = null;
     const hand = { x: 0, y: 0 };
     let grab: {
@@ -95,7 +84,6 @@ export function SandGarden() {
       renderer.draw(grid, letters, home.scale);
       canvas.dataset.ready = 'true';
     };
-    // A shallow wave under the letters.
     const cuePath = (t: number) => ({
       x: home.x + (t - 0.5) * MARK.width * home.scale * 1.05,
       y:
@@ -111,7 +99,6 @@ export function SandGarden() {
     };
     const startCue = () => {
       planCue(CUE.every);
-      // Only for someone who is looking at the sand and is not touching it.
       if (!renderer || document.hidden || window.scrollY > 80) return;
       const start = cuePath(0);
       finger.style.transform = `translate(${start.x}px, ${start.y}px)`;
@@ -128,7 +115,6 @@ export function SandGarden() {
       const sand = grid;
       if (!sand) return;
       const passed = Math.max((time - previous) / 1000, 0.001);
-      // Long steps would throw the letters; settling can take them in full.
       const seconds = Math.min(passed, 0.05);
       previous = time;
       let moving = false;
@@ -175,8 +161,6 @@ export function SandGarden() {
         }
       }
       if (grab) {
-        // Only a held letter pushes. Let go, and they may slide past each other
-        // on the way home, so they can never block one another.
         for (const letter of letters) {
           if (letter === grab.letter) continue;
           const [x, y] = [letter.x - grab.letter.x, letter.y - grab.letter.y];
@@ -212,7 +196,6 @@ export function SandGarden() {
           moving = true;
       });
       if (dent) {
-        // A tap presses a dent that grows, fast and then slower.
         dent.grown += (1 - dent.grown) * Math.min(1, seconds * 12);
         const { x, y, grown } = dent;
         plough(sand, x, y, x, y, 10 + 40 * grown, 2 + 13 * grown);
@@ -227,7 +210,6 @@ export function SandGarden() {
           plough(sand, cue.x, cue.y, next.x, next.y, TIP.radius, TIP.depth);
         Object.assign(cue, next);
         finger.style.transform = `translate(${next.x}px, ${next.y}px)`;
-        // Raked over soon after: nobody asked for this groove.
         touched = time - 1100;
         if (t === 1) endCue();
         moving = true;
@@ -320,7 +302,6 @@ export function SandGarden() {
       });
       part(grid, letters, home.scale);
       renderer?.resize(width, height, grid);
-      // Resizing clears the canvas: redraw before the next paint.
       paint();
       place();
     };
@@ -348,7 +329,6 @@ export function SandGarden() {
       hero.addEventListener('pointercancel', release, options);
       hero.addEventListener('pointerleave', leave, options);
       hero.addEventListener('click', tap, options);
-      // WCAG 2.2.2: motion that repeats needs a way to stop it by keyboard too.
       window.addEventListener('keydown', stopCues, options);
     }
     return () => {

@@ -9,16 +9,12 @@ import { ProjectArt } from './ProjectArt';
 const markId = (slug: string) => `work-${slug}`;
 const timeline = (slug: string) => `--${markId(slug)}`;
 
-// The panels sit side by side, so scroll down to where each one's turn starts.
 const show = (slug: string) =>
   document.getElementById(markId(slug))?.scrollIntoView();
 
-// One screen per project. The section pins, and scrolling down moves the panels
-// sideways; after the last one the page goes on down.
 export function WorkReel() {
   const reelRef = useRef<HTMLDivElement>(null);
 
-  // Browsers without scroll timelines get the position from here.
   useEffect(() => {
     const reel = reelRef.current;
     if (!reel || CSS.supports('animation-timeline: view()')) return;
@@ -95,7 +91,6 @@ export function WorkReel() {
                         show(work.slug);
                     }}
                   >
-                    {/* Low priority: the panels sit below the hero. */}
                     <ProjectArt
                       project={work}
                       fetchPriority="low"
@@ -125,9 +120,6 @@ export function WorkReel() {
                     </span>
                   </Link>
                 </h3>
-                {/* A shortcut for pointers only: Tab already steps through the
-                panels. Every panel has its own copy in its own colours, and
-                they stay in place while the panels pass. */}
                 <div className="projects-panel__index" aria-hidden="true">
                   {works.map((item) => (
                     <button

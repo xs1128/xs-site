@@ -1,5 +1,3 @@
-// Plain REST: the footer needs one public row, and supabase-js would add
-// 66 KB of gzipped JS to every page that shows it.
 export async function getAvatarUrl(): Promise<string | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

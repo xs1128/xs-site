@@ -12,7 +12,6 @@ import { ProjectTabs } from '@/components/projects/ProjectTabs';
 import { ProjectScroll } from '@/components/projects/ProjectScroll';
 import styles from '@/components/projects/projects.module.css';
 
-// Every project is prebuilt; any other slug is a 404 without a render.
 export const dynamicParams = false;
 
 export function generateStaticParams() {

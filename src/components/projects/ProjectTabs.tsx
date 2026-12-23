@@ -5,7 +5,6 @@ export interface ProjectTabsProps {
   current: string;
 }
 
-// Pinned on every project page: any project is one click away.
 export function ProjectTabs({ current }: ProjectTabsProps) {
   return (
     <nav className="projects-tabs" aria-label="All projects">
