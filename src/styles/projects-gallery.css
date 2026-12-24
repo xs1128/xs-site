@@ -298,9 +298,12 @@
   background: var(--color-about-bg);
   color: var(--color-text-on-dark);
 }
-.projects-panel[data-tone='light'] {
-  background: var(--color-accent);
-  color: color-mix(in srgb, var(--color-text-on-light) 50%, black);
+.projects-panel[data-work='nthu-confession'] {
+  background: radial-gradient(
+    70% 90% at 62% 45%,
+    var(--color-confession),
+    color-mix(in srgb, var(--color-confession) 60%, black)
+  );
 }
 .projects-panel h3 {
   height: 100%;
@@ -394,7 +397,7 @@
   border-top-color: currentColor;
   font-weight: 700;
 }
-.projects-panel[data-tone='dark'] .projects-art::after {
+.projects-panel:not([data-work='nthu-confession']) .projects-art::after {
   background:
     linear-gradient(
       180deg,
@@ -777,7 +780,7 @@
     width: 100%;
     mask-image: none;
   }
-  .projects-panel[data-tone='dark'] .projects-art::after {
+  .projects-panel:not([data-work='nthu-confession']) .projects-art::after {
     background:
       linear-gradient(
         180deg,

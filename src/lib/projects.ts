@@ -18,7 +18,6 @@ export interface Work {
   liveLabel?: string;
   instagram?: string;
   cover: { src: string; alt: string; width: number; height: number };
-  tone: 'dark' | 'light';
 }
 
 export interface Project extends Work {
@@ -68,7 +67,6 @@ export const projects: readonly Project[] = [
       width: 1672,
       height: 941,
     },
-    tone: 'dark',
     chapter: {
       slug: 'access',
       title: 'At home.',
@@ -100,7 +98,6 @@ export const projects: readonly Project[] = [
       width: 1024,
       height: 1536,
     },
-    tone: 'dark',
     chapter: {
       slug: 'layers',
       title: 'One site.',
@@ -157,7 +154,6 @@ export const works: readonly Work[] = [
       width: 964,
       height: 952,
     },
-    tone: 'light',
   },
   site,
 ];

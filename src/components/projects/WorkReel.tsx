@@ -78,7 +78,6 @@ export function WorkReel() {
                 key={work.slug}
                 className="projects-panel"
                 data-work={work.slug}
-                data-tone={work.tone}
                 style={
                   {
                     '--at': i,
