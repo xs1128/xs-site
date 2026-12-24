@@ -8,6 +8,7 @@ import {
   type Moment,
 } from './camera';
 import { openContext } from './context';
+import { createFigure } from './figure';
 import { createHand } from './hand';
 import type { Grown, Seeds } from './mangrove.worker';
 import { approach, clamp, wrapAngle } from './math';
@@ -16,7 +17,7 @@ import { createQualityControl, type Quality } from './quality';
 import { createRaft, type Raft, type Stir } from './raft';
 import type { DayRenderer } from './renderer';
 import { createRipples } from './ripples';
-import { createWanderer, isMoving, roam, stirOf, wander } from './wanderer';
+import { createWanderer, roam, stirOf, wander } from './wanderer';
 
 const FRAME = 1000 / 60;
 const SHORTEST_FRAME = 10;
@@ -102,6 +103,7 @@ export function startDay(
   const ripples = createRipples();
   const hand = createHand();
   const who = createWanderer();
+  const figure = createFigure();
   const screen = { width: 1, height: 1 };
   const view: View = {
     inPerson: false,
@@ -133,16 +135,17 @@ export function startDay(
   let lastFrame = 0;
   let frame: number | null = null;
   let isVisible = true;
+  let isDressed = false;
   let sizedFor: Quality | null = null;
 
   const ease = (seconds: number, duration: number) =>
     reducedMotion ? 1 : 1 - Math.exp(-seconds / duration);
   const isAlive = () => !view.paused && (view.inPerson || moment.dive < 1);
-  const isPlaying = () => isAlive() && (view.inPerson || !view.noticed);
+  const isGreeting = () => isAlive() && !view.inPerson && view.noticed;
   const viewGoals = (): Record<ViewKey, number> => ({
     inPerson: view.inPerson ? 1 : 0,
     stepBack: view.steppedBack ? 1 : 0,
-    greeting: view.noticed && !view.inPerson && isAlive() ? 1 : 0,
+    greeting: isGreeting() ? 1 : 0,
     turn: view.turn,
     tilt: view.steppedBack
       ? Math.max(-0.05, view.tilt - LOOK_AHEAD)
@@ -182,13 +185,16 @@ export function startDay(
   };
 
   const playWorld = (steps: number, step: number) => {
-    if (isAlive()) {
-      moment.clock += steps * step;
-      ripples.age(steps * step);
-    }
-    if (isPlaying() && !who.plan.length) roam(who);
+    if (!isAlive()) return;
+    moment.clock += steps * step;
+    ripples.age(steps * step);
+    if (!who.plan.length) roam(who);
+    const [eyeX, eyeY] = scene.eye;
+    const visitor = isGreeting()
+      ? Math.atan2(eyeX - who.x, eyeY - who.y)
+      : null;
     for (let i = 0; i < steps; i++)
-      for (const { x, y, strength } of wander(who, isPlaying(), step))
+      for (const { x, y, strength } of wander(who, step, visitor))
         ripples.add(x, y, strength);
   };
 
@@ -245,6 +251,10 @@ export function startDay(
     playWorld(steps, step);
     const isViewSettled = followView(seconds);
     scene = composeScene(moment, screen);
+    if (isAlive() || !isDressed) {
+      figure.move({ ...moment, eye: scene.eye }, seconds);
+      isDressed = true;
+    }
     overlay.update(scene, moment, screen);
     const stirs = findStirs(seconds);
     const settleAtOnce = reducedMotion && !isAlive();
@@ -256,7 +266,6 @@ export function startDay(
     const isResting =
       !isAlive() &&
       (settleAtOnce || !isDrifting) &&
-      !isMoving(who) &&
       isViewSettled &&
       progress === goal;
     if (isResting) lastFrame = 0;
@@ -365,6 +374,7 @@ export function startDay(
     const created = await createDayRenderer(gl, {
       tree,
       raft,
+      figure,
       leafScale: isSmall ? 1.35 : 1,
     });
     if (signal.aborted) return;

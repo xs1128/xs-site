@@ -1,5 +1,5 @@
-import { BODY, BODY_PARTS, BRIM_RADIUS, MATERIALS } from './figure';
 import { LEAF_SUN, SAPLING_SCALE } from './measures';
+import { MATERIALS } from './outfit';
 import { MAX_RIPPLES } from './ripples';
 
 const float = (value: number) => value.toFixed(4);
@@ -444,158 +444,101 @@ void main() {
 }`;
 
 const personVertex = `${HEADER}
-in vec2 corner;
-uniform vec4 bounds;
+in vec3 position;
+in vec3 normal;
+in vec4 thread;
+out vec3 place;
+out vec3 facing;
+out vec4 weave;
 ${CAMERA}
 void main() {
-  float reach = bounds.w * 1.15 * 2.0 / viewHeight;
-  gl_Position = project(bounds.xyz) + vec4(corner * reach * vec2(resolution.y / resolution.x, 1.0), 0.0, 0.0);
+  place = position;
+  facing = normal;
+  weave = thread;
+  gl_Position = project(position);
 }`;
 
-const parts = BODY_PARTS.map((name) => BODY[name]);
-const indexOfPart = (name: (typeof BODY_PARTS)[number]) =>
-  BODY_PARTS.indexOf(name);
 const materialConstants = MATERIALS.map(
   (name, i) => `const int ${name.toUpperCase()} = ${i};`,
 ).join('\n');
 
 const personFragment = `${HEADER}
-uniform vec3 bones[${parts.length * 2}];
-uniform vec4 bounds;
-uniform vec3 crown;
-uniform vec3 gaze;
-uniform vec2 chest;
+in vec3 place;
+in vec3 facing;
+in vec4 weave;
 out vec4 fragment;
 ${materialConstants}
-const int PARTS = ${parts.length};
-const int HAT_PART = ${indexOfPart('hat')};
-const int FACE_PART = ${indexOfPart('face')};
-const float RADII[PARTS * 2] = float[](${parts.flatMap(({ from, to }) => [float(from), float(to)]).join(', ')});
-const int MATERIAL[PARTS] = int[](${parts.map(({ material }) => material).join(', ')});
-const float BRIM_RADIUS = ${float(BRIM_RADIUS)};
-${NOISE}${RAY}${CAMERA}${RIM}
-int touched = 0;
-float distanceTo(vec3 p) {
-  float body = 1e3, coat = 1e3;
-  for (int i = 0; i < PARTS; i++) {
-    vec3 a = p - bones[2 * i], b = bones[2 * i + 1] - bones[2 * i];
-    float t = clamp(dot(a, b) / dot(b, b), 0.0, 1.0);
-    float d = length(a - b * t) - mix(RADII[2 * i], RADII[2 * i + 1], t);
-    if (MATERIAL[i] == COAT) {
-      float blend = max(0.018 - abs(coat - d), 0.0) / 0.018;
-      coat = min(coat, d) - blend * blend * 0.0045;
-    } else if (d < body) {
-      body = d;
-      touched = MATERIAL[i];
-    }
-  }
-  if (coat < body) {
-    body = coat;
-    touched = COAT;
-  }
-  vec3 q = p - bones[2 * HAT_PART];
-  float up = dot(q, crown);
-  float outward = length(q - crown * up);
-  float droop = abs(up + outward * outward * 2.2);
-  float brim = length(vec2(max(outward - BRIM_RADIUS, 0.0), max(droop - 0.0015, 0.0))) - 0.002;
-  if (brim < body) {
-    body = brim;
-    touched = HAT;
-  }
-  return body;
+${NOISE}${CAMERA}${RIM}
+float line(float at, float where, float wide) {
+  float soft = fwidth(at) + 1e-5;
+  return 1.0 - smoothstep(wide, wide + soft, abs(at - where));
 }
-vec3 normalAt(vec3 p) {
-  vec3 normal = vec3(0.0);
-  for (int n = 0; n < 4; n++) {
-    vec3 e = vec3(((n + 3) >> 1) & 1, (n >> 1) & 1, n & 1) * 2.0 - 1.0;
-    normal += e * distanceTo(p + e * 0.0012);
-  }
-  return normalize(normal + 1e-6);
-}
-vec3 clothColor(int material, vec3 p, vec3 local, out float dye) {
+vec3 clothColor(int material, float along, float around, out float dye) {
   vec3 slate = pale * vec3(0.31, 0.34, 0.38);
   vec3 linen = mix(pale, cream, 0.45);
   dye = 0.0;
-  if (material == COAT) {
-    vec3 torso = bones[1] - bones[0], at = p - bones[0];
-    float high = dot(at, torso) / dot(torso, torso);
-    if (abs(high - 0.36) < 0.05 && length(at - torso * high) < 0.029) return slate * 0.55;
-    dye = 0.24;
-    float buttons = smoothstep(0.0025, 0.001, abs(local.x)) * step(0.0, local.y) * step(local.z, 0.12);
-    return accent * 0.9 * (1.0 - 0.3 * buttons);
+  if (material == COAT || material == SLEEVE) {
+    dye = 0.16;
+    float seams = 0.0;
+    if (material == COAT) {
+      seams = max(line(around, 0.262, 0.0016), line(around, 0.75, 0.0012) * 0.7);
+      seams = max(seams, line(along, 0.335, 0.011) * 0.75);
+      seams = max(seams, line(along, 0.972, 0.003) * 0.6);
+      float side = abs(around - 0.25);
+      seams = max(seams, line(side, 0.165 + (along - 0.48) * 0.35, 0.004) * step(0.435, along) * step(along, 0.545));
+    } else seams = line(along, 0.765, 0.008);
+    return accent * 0.9 * (1.0 - 0.42 * seams);
   }
   if (material == TROUSERS) return slate * 0.95;
-  if (material == BOOTS) return pale * vec3(0.3, 0.2, 0.15);
-  if (material == PACK) return mix(slate, pale, 0.28) * vec3(1.0, 0.9, 0.74);
-  if (material == SCARF) return linen * vec3(0.94, 0.88, 0.78);
-  vec3 onHat = p - bones[2 * HAT_PART];
-  if (material == HEAD) {
-    bool hair = p.z > bones[2 * FACE_PART].z - 0.03 && dot(onHat, gaze) < 0.004;
-    return pale * (hair ? vec3(0.16, 0.13, 0.12) : vec3(0.86, 0.6, 0.46));
+  if (material == BOOTS) return pale * vec3(0.27, 0.19, 0.15);
+  if (material == SCARF) return linen * vec3(0.7, 0.64, 0.56);
+  if (material == SKIN) return pale * vec3(0.86, 0.6, 0.46);
+  if (material == FACE) {
+    vec2 eye = vec2((abs(around - 0.25) - 0.053) / 0.013, (along - 0.475) / 0.022);
+    float gaze = smoothstep(1.3, 0.6, length(eye));
+    float brow = smoothstep(1.0, 0.3, length(vec2(eye.x * 0.6, (along - 0.4) / 0.02)));
+    float mouth = smoothstep(1.0, 0.4, length(vec2((around - 0.25) / 0.032, (along - 0.735) / 0.013)));
+    float blush = smoothstep(1.0, 0.0, length(vec2((abs(around - 0.25) - 0.075) / 0.04, (along - 0.62) / 0.1)));
+    vec3 skin = mix(vec3(0.86, 0.6, 0.46), vec3(0.88, 0.5, 0.38), blush * 0.6);
+    skin = mix(skin, vec3(0.6, 0.33, 0.27), mouth * 0.7);
+    return pale * mix(skin, vec3(0.16, 0.12, 0.11), max(gaze, brow * 0.6));
   }
-  float up = dot(onHat, crown);
-  bool ribbon = up > 0.002 && up < 0.013 && length(onHat - crown * up) < 0.024;
-  return ribbon ? linen * 0.9 : slate * 0.8;
+  if (material == HAIR) return pale * vec3(0.17, 0.14, 0.13) * (0.75 + 0.6 * noise(vec2(around * 70.0, along * 3.0)));
+  return material == BAND ? linen * 0.76 : slate * 0.72;
 }
 void main() {
-  vec3 ray = rayThrough(gl_FragCoord.xy);
-  ray.z *= flip;
-  float raySquared = dot(ray, ray);
-  vec3 from = viewpoint();
-  vec3 toBody = bounds.xyz - from;
-  float middle = dot(toBody, ray) / raySquared;
-  float gap = length(toBody - ray * middle);
-  bool tooClose = random(gl_FragCoord.xy) < smoothstep(1.2, 0.6, length(toBody));
-  if (gap > bounds.w || middle < 0.0 || tooClose) discard;
+  vec3 ray = place - viewpoint();
+  float far = length(ray);
+  ray /= far;
+  bool tooClose = random(gl_FragCoord.xy) < smoothstep(0.8, 0.4, far);
+  if (place.z < 0.0 || tooClose) discard;
 
-  float halfWay = sqrt((bounds.w * bounds.w - gap * gap) / raySquared);
-  float t = max(middle - halfWay, 0.0);
-  float pixel = viewHeight / resolution.y * middle;
-  float nearest = 9.0, best = t;
-  bool hit = false;
-  for (int n = 0; n < 56 && t < middle + halfWay; n++) {
-    float d = distanceTo(from + ray * t);
-    if (d < nearest) {
-      nearest = d;
-      best = t;
-    }
-    if (d < max(0.0006, 0.3 * pixel)) {
-      hit = true;
-      break;
-    }
-    t += d * 0.9 / sqrt(raySquared);
-  }
-  float cover = hit ? 1.0 : 1.0 - smoothstep(0.3, 1.1, nearest / pixel);
-  vec3 p = from + ray * best;
-  if (cover < 0.02 || p.z < 0.0) discard;
+  int material = int(weave.x + 0.5);
+  float along = weave.y, around = weave.z, shelter = weave.w;
+  vec3 normal = normalize(facing);
+  float away = dot(normal, ray);
+  if (away > 0.0) normal = away > 0.12 || material == SCARF ? -normal : normalize(normal - ray * away);
+  if (away > 0.12 && material != SCARF) shelter *= 0.45;
 
-  distanceTo(p);
-  int material = touched;
-  vec3 normal = normalAt(p);
-  vec3 off = p - bounds.xyz;
-  vec3 local = vec3(dot(off.xy, vec2(chest.y, -chest.x)), dot(off.xy, chest), off.z);
   float dye;
-  vec3 color = clothColor(material, p, local, dye);
-  if (material == COAT || material == TROUSERS) {
-    vec3 stretch = vec3(62.0, 62.0, 17.0);
-    vec3 fold = vec3(noise(local * stretch), noise(local.yxz * stretch + 7.0), 0.5) - 0.5;
-    normal = normalize(normal + fold * 0.75);
+  vec3 color = clothColor(material, along, around, dye);
+  bool isWoven = material != SKIN && material != FACE && material != BOOTS;
+  vec2 cloth = vec2(around * 34.0, along * 15.0);
+  if (isWoven) {
+    vec2 crease = vec2(noise(cloth), noise(cloth.yx * 1.7 + 9.0)) - 0.5;
+    normal = normalize(normal + vec3(crease, 0.0) * 0.34);
   }
-  color *= 0.9 + 0.2 * noise(local * 190.0);
+  color *= 0.93 + 0.14 * noise(cloth * 6.0);
 
-  ray = normalize(ray);
-  float shelter = 0.5 + 0.5 * smoothstep(0.0, 0.018, distanceTo(p + normal * 0.02));
   float towardsLight = dot(normal, lightDir);
   vec3 ambient = mix(skyHigh, vec3(1.0), 0.35 * daylight) * (0.62 + 0.26 * normal.z) * mix(0.5, 1.0, daylight);
   vec3 lit = color * shelter * (ambient + depths * 0.2);
-  lit += color * max(towardsLight, 0.0) * daylight * vec3(1.1, 1.0, 0.86);
-  lit = mix(lit, mix(coral, cream, 0.5), rimLight(normal, ray) * smoothstep(-0.3, 0.5, towardsLight) * 0.4 * daylight);
-  lit = mix(lit, accent * (0.62 + 0.5 * dot(lit, vec3(0.6, 0.3, 0.1))), dye);
+  lit += color * shelter * max(towardsLight * 0.85 + 0.15, 0.0) * daylight * vec3(1.1, 1.0, 0.86);
+  lit = mix(lit, mix(coral, cream, 0.5), rimLight(normal, ray) * smoothstep(-0.3, 0.5, towardsLight) * 0.34 * daylight * shelter);
+  lit = mix(lit, accent * (0.62 + 0.5 * dot(lit, vec3(0.6, 0.3, 0.1))), dye * shelter);
   lit = mix(lit, accent * (0.3 + color), glow * 0.35 * max(normal.z * 0.6 + 0.4, 0.0));
-  lit *= mix(0.6, 1.0, smoothstep(0.0, 0.05, p.z));
-  vec4 place = project(p);
-  gl_FragDepth = clamp(place.z / place.w * 0.5 + 0.5, 0.0, 1.0);
-  fragment = vec4(lit, cover);
+  lit *= mix(0.62, 1.0, smoothstep(0.0, 0.035, place.z));
+  fragment = vec4(lit, 1.0);
 }`;
 
 const boatVertex = `${HEADER}

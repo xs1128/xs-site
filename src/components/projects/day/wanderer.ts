@@ -1,3 +1,4 @@
+import { FULL_PACE, advanceGait, createGait, type Gait } from './gait';
 import { approach, clamp, mix, wrapAngle } from './math';
 import { BOAT, PERSON, ROOT_RADIUS } from './measures';
 import type { Stir } from './raft';
@@ -8,9 +9,8 @@ type Step =
   | { kind: 'push'; left: number }
   | { kind: 'rest'; left: number };
 
-export const STRIDE = 0.17;
-const WALKING_PACE = 0.42;
-const TURNING_RATE = 3.4;
+const FASTEST_SPIN = 1.7;
+const EYES_LEAD = 1.1;
 const ELBOW_ROOM = 0.1;
 const ARM_REACH = BOAT.halfLength + 0.1;
 const NEAREST_TO_TREE = ROOT_RADIUS + ELBOW_ROOM;
@@ -26,9 +26,11 @@ export interface Wanderer {
   y: number;
   heading: number;
   speed: number;
-  walked: number;
-  turning: number;
+  spin: number;
   lean: number;
+  repose: number;
+  gait: Gait;
+  glance: { yaw: number; goal: number; left: number };
   boat: { x: number; y: number; vx: number; vy: number; heading: number };
   boatWake: number;
   plan: Step[];
@@ -45,9 +47,11 @@ export const createWanderer = (): Wanderer => ({
   y: PERSON.y,
   heading: 0,
   speed: 0,
-  walked: 0,
-  turning: 0,
+  spin: 0,
   lean: 0,
+  repose: 0,
+  gait: createGait({ x: PERSON.x, y: PERSON.y, heading: 0 }),
+  glance: { yaw: 0, goal: 0, left: 1 },
   boat: { x: BOAT.x, y: BOAT.y, vx: 0, vy: 0, heading: 1.1 },
   boatWake: 0,
   plan: [{ kind: 'rest', left: 1.5 }],
@@ -138,26 +142,31 @@ const keepWithin = (
   spot.y *= scale;
 };
 
-function followPlan(who: Wanderer, step: Step | undefined, dt: number) {
+interface Intent {
+  pace: number;
+  heading: number;
+  pushing?: boolean;
+}
+
+function followPlan(who: Wanderer, step: Step, dt: number): Intent {
   const { boat, plan } = who;
   const [toBoatX, toBoatY] = [boat.x - who.x, boat.y - who.y];
   const gap = Math.hypot(toBoatX, toBoatY);
   const boatAngle = Math.atan2(toBoatX, toBoatY);
-  const turnTo = (angle: number) => {
-    const off = wrapAngle(angle - who.heading);
-    const turned = off * easing(TURNING_RATE, dt);
-    who.heading += turned;
-    return { off, turned };
-  };
+  const offFrom = (heading: number) => wrapAngle(heading - who.heading);
 
-  switch (step?.kind) {
+  switch (step.kind) {
     case 'rest':
       step.left -= dt;
       if (step.left <= 0) plan.shift();
-      break;
+      return { pace: 0, heading: who.heading };
+    case 'face': {
+      const heading = step.heading();
+      if (Math.abs(offFrom(heading)) < 0.06) plan.shift();
+      return { pace: 0, heading };
+    }
     case 'push': {
       const pushing = gap < ARM_REACH + 0.02;
-      const { off, turned } = turnTo(boatAngle);
       const away = Math.hypot(boat.x, boat.y);
       const leaving = boat.y < NEAREST_TO_EYE && Math.cos(who.heading) < 0;
       if (
@@ -169,13 +178,8 @@ function followPlan(who: Wanderer, step: Step | undefined, dt: number) {
         plan.shift();
       const pace = pushing
         ? 0.6 * Math.max(0, who.lean * 2 - 1)
-        : Math.cos(off) ** 2;
-      return { pace, turned, pushing };
-    }
-    case 'face': {
-      const { off, turned } = turnTo(step.heading());
-      if (Math.abs(off) < 0.04) plan.shift();
-      return { pace: 0, turned, pushing: false };
+        : 0.8 * Math.max(0, Math.cos(offFrom(boatAngle))) ** 2;
+      return { pace, heading: boatAngle, pushing };
     }
     case 'go': {
       const wanted = Math.atan2(step.x - who.x, step.y - who.y);
@@ -184,14 +188,42 @@ function followPlan(who: Wanderer, step: Step | undefined, dt: number) {
         gap < 0.5 && Math.abs(boatSide) < 1
           ? (boatSide < 0 ? 1 : -1) * (1 - Math.abs(boatSide)) * 1.3
           : 0;
-      const { off, turned } = turnTo(wanted + detour);
       const left = Math.hypot(step.x - who.x, step.y - who.y);
       const boatIsThere = gap < ARM_REACH + 0.05 && left < 0.4;
       if (left < (step.last ? 0.08 : 0.35) || boatIsThere) plan.shift();
-      return { pace: Math.max(0, Math.cos(off)) ** 2, turned, pushing: false };
+      const heading = wanted + detour;
+      const slowing = step.last ? clamp(left / 0.3, 0.45) : 1;
+      return {
+        pace: slowing * Math.max(0, Math.cos(offFrom(heading))) ** 3,
+        heading,
+      };
     }
   }
-  return { pace: 0, turned: 0, pushing: false };
+}
+
+function turnTowards(who: Wanderer, heading: number, dt: number) {
+  const off = wrapAngle(heading - who.heading);
+  const wanted = clamp(off * 2.6, -FASTEST_SPIN, FASTEST_SPIN);
+  who.spin = approach(who.spin, wanted, easing(6, dt), 0.002);
+  who.heading += who.spin * dt;
+  return off;
+}
+
+function lookAround(
+  who: Wanderer,
+  ahead: number,
+  resting: boolean,
+  dt: number,
+) {
+  const { glance } = who;
+  glance.left -= dt;
+  if (glance.left <= 0) {
+    const reach = resting ? 0.9 : 0.35;
+    glance.goal = Math.random() < 0.4 ? 0 : (Math.random() * 2 - 1) * reach;
+    glance.left = 1.4 + Math.random() * 2.6;
+  }
+  const goal = clamp(ahead * EYES_LEAD + glance.goal, -1.1, 1.1);
+  glance.yaw = mix(glance.yaw, goal, easing(4.5, dt));
 }
 
 function floatBoat(who: Wanderer, pushing: boolean, dt: number): Ripple[] {
@@ -202,8 +234,8 @@ function floatBoat(who: Wanderer, pushing: boolean, dt: number): Ripple[] {
   if (pushing && who.speed) {
     boat.x = who.x + forwardX * ARM_REACH;
     boat.y = who.y + forwardY * ARM_REACH;
-    boat.vx = forwardX * who.speed * WALKING_PACE;
-    boat.vy = forwardY * who.speed * WALKING_PACE;
+    boat.vx = forwardX * who.speed * FULL_PACE;
+    boat.vy = forwardY * who.speed * FULL_PACE;
   } else if (gap < ARM_REACH - 0.02) {
     const overlap = (ARM_REACH - 0.02 - gap) / gap;
     who.x -= dx * overlap;
@@ -234,49 +266,47 @@ function floatBoat(who: Wanderer, pushing: boolean, dt: number): Ripple[] {
 
 export function wander(
   who: Wanderer,
-  playing: boolean,
   seconds: number,
+  visitor: number | null = null,
 ): Ripple[] {
   const dt = Math.min(seconds, MAX_STEP);
   if (dt <= 0) return [];
-  const step = playing ? who.plan[0] : undefined;
-  const { pace, turned, pushing } = followPlan(who, step, dt);
-  who.speed = approach(who.speed, pace, easing(6, dt), AT_REST);
-  const treading = Math.min(1, Math.abs(turned) / dt / 0.9);
-  who.turning = approach(who.turning, treading, easing(8, dt), AT_REST);
-  who.lean = approach(who.lean, pushing ? 1 : 0, easing(5, dt), AT_REST);
+  const step = who.plan[0];
+  const intent: Intent =
+    visitor === null && step
+      ? followPlan(who, step, dt)
+      : { pace: 0, heading: visitor ?? who.heading };
+  const { pace, heading, pushing = false } = intent;
+  const off = turnTowards(who, heading, dt);
+  lookAround(who, off, pace === 0, dt);
+  who.speed = approach(who.speed, pace, easing(3.6, dt), AT_REST);
+  who.lean = approach(who.lean, pushing ? 1 : 0, easing(3.2, dt), AT_REST);
 
-  const distance = who.speed * WALKING_PACE * dt;
-  const [forwardX, forwardY] = [Math.sin(who.heading), Math.cos(who.heading)];
-  who.x += forwardX * distance;
-  who.y += forwardY * distance;
+  const isResting = visitor === null && step?.kind === 'rest' && !who.speed;
+  who.repose = approach(
+    who.repose,
+    isResting ? 1 : 0,
+    easing(isResting ? 1.4 : 5, dt),
+    AT_REST,
+  );
+
+  const distance = who.speed * FULL_PACE * dt;
+  who.x += Math.sin(who.heading) * distance;
+  who.y += Math.cos(who.heading) * distance;
   keepWithin(who, NEAREST_TO_TREE, FURTHEST_FROM_TREE);
   if (step?.kind === 'push' && pushing) step.left -= distance;
 
-  const ripples: Ripple[] = [];
-  const stepsBefore = Math.floor(who.walked / STRIDE);
-  who.walked += distance + who.turning * (1 - who.speed) * 0.3 * dt;
-  const steps = Math.floor(who.walked / STRIDE);
-  if (steps > stepsBefore) {
-    const side = steps % 2 ? 0.02 : -0.02;
-    ripples.push({
-      x: who.x + forwardY * side,
-      y: who.y - forwardX * side,
-      strength: 0.4,
-    });
-  }
-  return [...ripples, ...floatBoat(who, pushing, dt)];
+  const boatRipples = floatBoat(who, pushing, dt);
+  const footRipples = advanceGait(who, who.gait, dt).map(({ x, y }) => ({
+    x,
+    y,
+    strength: 0.4,
+  }));
+  return [...footRipples, ...boatRipples];
 }
 
-export const isMoving = ({ speed, turning, lean, boat }: Wanderer) =>
-  speed !== 0 ||
-  turning !== 0 ||
-  (lean !== 0 && lean !== 1) ||
-  boat.vx !== 0 ||
-  boat.vy !== 0;
-
 export function stirOf({ x, y, heading, speed }: Wanderer): Stir | null {
-  const pace = speed * WALKING_PACE;
+  const pace = speed * FULL_PACE;
   return pace > 0.05
     ? { x, y, vx: Math.sin(heading) * pace, vy: Math.cos(heading) * pace }
     : null;

@@ -73,7 +73,7 @@ export function createOverlay({ section, sun, person }: DayElements) {
     setFlag(person, 'hidden', !spot || dive > 0.12 || inPerson > 0);
     setFlag(person, 'data-waits', who.speed === 0);
     if (!spot) return;
-    setFlag(person, 'data-behind', isBehindRoots(scene));
+    setFlag(person, 'data-behind', isBehindRoots(scene, who));
     write('tall', `${Math.round(PERSON.height * spot.scale)}px`, (tall) =>
       person.style.setProperty('--tall', tall),
     );

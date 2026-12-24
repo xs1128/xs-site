@@ -1,14 +1,14 @@
-import { poseFigure, type Figure } from './figure';
 import { clamp, mix, mixVec3, normalize, smoothstep, type Vec3 } from './math';
 import { HORIZON, LEAF_SUN, LETTER, PERSON } from './measures';
-import { STRIDE, type Wanderer } from './wanderer';
+import { strideBob } from './skeleton';
+import type { Wanderer } from './wanderer';
 
 export const MORNING = 0.26;
 export const EVENING = 0.7;
 export const LETTER_REST = 0.06;
 export const DAY_SHARE = 0.66;
 const LETTER_FORMING = 0.09;
-const STEP_BACK = 1.6;
+const STEP_BACK = 1.2;
 const CLEAR_OF_ROOTS = 2.3;
 const FURTHEST_TOUCH = 26;
 const SUN_EAST = 0.1;
@@ -49,7 +49,6 @@ export interface Scene extends Camera {
   growth: number;
   flight: number;
   colours: Colours;
-  figure: Figure;
   boat: Vec3;
 }
 
@@ -108,8 +107,7 @@ export function screenToWater(
     : { x: eye[0] + ray[0] * distance, y: eye[1] + ray[1] * distance };
 }
 
-export function isBehindRoots({ eye, figure }: Scene) {
-  const [x, y] = figure.bounds;
+export function isBehindRoots({ eye }: Scene, { x, y }: Wanderer) {
   const [dx, dy] = [x - eye[0], y - eye[1]];
   const nearest = -(eye[0] * dx + eye[1] * dy) / (dx * dx + dy * dy);
   const gap = Math.hypot(eye[0] + dx * nearest, eye[1] + dy * nearest);
@@ -174,9 +172,9 @@ function eyeOfPerson({ who, turn, stepBack }: Moment): Vec3 {
   const clear = CLEAR_OF_ROOTS * stepBack;
   const away = Math.max(Math.hypot(x, y), 0.01);
   const push = Math.max(1, clear / away);
-  const stride = (who.walked / STRIDE) * 2 * Math.PI;
-  const bob = (0.5 - 0.5 * Math.cos(stride)) * Math.abs(who.speed) * 0.012;
-  return [x * push, y * push, mix(PERSON.height * 0.92 - bob, 0.64, stepBack)];
+  const bob = strideBob(who.gait.stride, who.gait.phase);
+  const eyeHeight = PERSON.height * (0.92 - PERSON.wading + bob);
+  return [x * push, y * push, mix(eyeHeight, 0.56, stepBack)];
 }
 
 function createPalette(brand: Brand): (time: number) => Colours {
@@ -261,7 +259,7 @@ function createPalette(brand: Brand): (time: number) => Colours {
 export function createScenery(brand: Brand) {
   const coloursAt = createPalette(brand);
   return (moment: Moment, screen: Screen): Scene => {
-    const { time, dive, inPerson, who, greeting, clock } = moment;
+    const { time, dive, inPerson, who } = moment;
     const fullView = viewHeightFor(screen);
     const eye = mixVec3(
       eyeOnTree(moment, screen),
@@ -297,7 +295,6 @@ export function createScenery(brand: Brand) {
       growth: growthAt(time),
       flight: smoothstep(0.04, 0.72, dive),
       colours: coloursAt(time),
-      figure: poseFigure({ who, greeting, clock, eye }),
       boat: [who.boat.x, who.boat.y, who.boat.heading],
     };
   };

@@ -97,10 +97,9 @@ describe('the camera and the light', () => {
 
   it('knows when the roots hide the person', () => {
     const who = createWanderer();
-    const isHidden = (moment: Partial<Moment>) =>
-      isBehindRoots(sceneAt({ time: MORNING, ...moment }));
-    expect(isHidden({ who })).toBe(false);
-    expect(isHidden({ who: { ...who, x: 0, y: 3 } })).toBe(true);
+    const scene = sceneAt({ time: MORNING });
+    expect(isBehindRoots(scene, who)).toBe(false);
+    expect(isBehindRoots(scene, { ...who, x: 0, y: 3 })).toBe(true);
   });
 
   it('ends inside the sun of leaves', () => {

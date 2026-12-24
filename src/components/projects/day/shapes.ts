@@ -3,10 +3,6 @@ import { BOAT } from './measures';
 type Corner = readonly [number, number, number];
 
 export const SCREEN_TRIANGLE = new Float32Array([-1, -1, 3, -1, -1, 3]);
-export const SQUARE = new Float32Array([
-  -1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1,
-]);
-
 export function leafShape(rows: readonly number[]) {
   const corners = [0, 0, 0, 1];
   const faces: number[] = [];

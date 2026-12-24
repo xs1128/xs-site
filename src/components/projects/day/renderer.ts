@@ -1,4 +1,5 @@
 import type { Scene } from './camera';
+import type { Figure } from './figure';
 import {
   compilePrograms,
   createBuffer,
@@ -16,11 +17,12 @@ import {
 } from './mangrove';
 import { mix } from './math';
 import { HORIZON, LEAF_SUN, ROOT_RADIUS, SAPLING_SCALE } from './measures';
+import { SURFACE_LAYOUT, THREAD_LAYOUT } from './patches';
 import type { Quality } from './quality';
 import type { Raft } from './raft';
 import type { Ripples } from './ripples';
 import { SHADERS } from './shaders';
-import { SCREEN_TRIANGLE, SQUARE, leafShape, paperBoat } from './shapes';
+import { SCREEN_TRIANGLE, leafShape, paperBoat } from './shapes';
 
 const MAX_DETAIL_RATIO = 2.5;
 const MAX_DETAIL_PIXELS = 5.2e6;
@@ -44,12 +46,13 @@ export interface DayRenderer {
 export interface Contents {
   tree: Mangrove;
   raft: Raft;
+  figure: Figure;
   leafScale: number;
 }
 
 export async function createDayRenderer(
   gl: WebGL2RenderingContext,
-  { tree, raft, leafScale }: Contents,
+  { tree, raft, figure, leafScale }: Contents,
 ): Promise<DayRenderer> {
   const { canvas } = gl;
   const programs = await compilePrograms(gl, SHADERS);
@@ -57,6 +60,7 @@ export async function createDayRenderer(
   const mirror = createTarget(gl, { smoothEdges: true });
   const backdrop = createTarget(gl, { smoothEdges: false });
   const raftBuffer = createBuffer(gl, raft.leaves, gl.DYNAMIC_DRAW);
+  const figureBuffer = createBuffer(gl, figure.surface, gl.DYNAMIC_DRAW);
   const screen = createBuffer(gl, SCREEN_TRIANGLE);
   const boat = paperBoat();
 
@@ -113,8 +117,14 @@ export async function createDayRenderer(
     person: createMesh(
       gl,
       programs.person,
-      [{ buffer: createBuffer(gl, SQUARE), layout: [['corner', 2]] }],
-      { count: 6 },
+      [
+        { buffer: figureBuffer, layout: SURFACE_LAYOUT },
+        { buffer: createBuffer(gl, figure.threads), layout: THREAD_LAYOUT },
+      ],
+      {
+        count: figure.faces.length,
+        indices: createBuffer(gl, figure.faces),
+      },
     ),
   };
   const leafCount = tree.buds.length / 2;
@@ -230,11 +240,10 @@ export async function createDayRenderer(
     },
     draw({ scene, clock, ripples, quality }) {
       if (isInsideLeafSun(scene)) return fillWithSun(scene);
-      const { colours, figure, ...light } = scene;
+      const { colours, ...light } = scene;
       const shared = {
         ...light,
         ...colours,
-        ...figure,
         clock,
         leafScale,
         horizon: HORIZON,
@@ -245,6 +254,8 @@ export async function createDayRenderer(
       const leaves = Math.round(leafCount * quality.leaves);
       gl.bindBuffer(gl.ARRAY_BUFFER, raftBuffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, raft.leaves);
+      gl.bindBuffer(gl.ARRAY_BUFFER, figureBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, figure.surface);
       const reflection = drawReflection(shared, scene, leaves);
       drawForeground(shared, scene, leaves, drawBackdrop(shared, reflection));
     },

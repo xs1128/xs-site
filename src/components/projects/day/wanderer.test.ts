@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from './math';
+import { seededRandom, wrapAngle } from './math';
 import { BOAT, ROOT_RADIUS } from './measures';
-import {
-  createWanderer,
-  isMoving,
-  roam,
-  wander,
-  type Wanderer,
-} from './wanderer';
+import { createWanderer, roam, wander, type Wanderer } from './wanderer';
 
-const play = (who: Wanderer, seconds: number, playing = true) => {
+const play = (who: Wanderer, seconds: number, visitor?: number) => {
   const ripples = [];
   for (let t = 0; t < seconds; t += 1 / 60)
-    ripples.push(...wander(who, playing, 1 / 60));
+    ripples.push(...wander(who, 1 / 60, visitor));
   return ripples;
 };
 const distance = ({ x, y }: { x: number; y: number }) => Math.hypot(x, y);
@@ -62,25 +56,37 @@ describe('the person in the shallows', () => {
       roam(who, alwaysPush);
       play(who, 45);
       expect(who.plan).toEqual([]);
-      expect(isMoving(who)).toBe(false);
+      expect([who.speed, who.lean]).toEqual([0, 0]);
       expect(Math.hypot(who.boat.x - x, who.boat.y - y)).toBeGreaterThan(0.5);
       expect(distance(who.boat)).toBeLessThan(5.3);
     }
   });
 
-  it('holds still when paused, then goes on', () => {
+  it('stops and turns to a visitor, then goes on', () => {
     const who = createWanderer();
     who.plan = [{ kind: 'go', x: 2.4, y: -2.8, last: true }];
-    play(who, 1);
-    play(who, 1, false);
-    const { x, y } = who;
-    expect(isMoving(who)).toBe(false);
-    play(who, 2, false);
-    expect([who.x, who.y]).toEqual([expect.closeTo(x), expect.closeTo(y)]);
     play(who, 2);
+    play(who, 4, Math.PI);
+    const { x, y } = who;
+    expect(who.speed).toBe(0);
+    expect(Math.abs(wrapAngle(who.heading - Math.PI))).toBeLessThan(0.05);
+    play(who, 1, Math.PI);
+    expect([who.x, who.y]).toEqual([x, y]);
+    play(who, 5);
     expect(Math.hypot(who.x - x, who.y - y)).toBeGreaterThan(0.3);
-    wander(who, true, 0);
+    wander(who, 0);
     expect(Object.values(who).some(Number.isNaN)).toBe(false);
+  });
+
+  it('turns no faster than a person can', () => {
+    const who = createWanderer();
+    let fastest = 0;
+    for (let t = 0; t < 4; t += 1 / 60) {
+      const before = who.heading;
+      wander(who, 1 / 60, Math.PI * 0.9);
+      fastest = Math.max(fastest, Math.abs(who.heading - before) * 60);
+    }
+    expect(fastest).toBeLessThan(1.8);
   });
 
   it('keeps clear of the roots, and leaves ripples on the water', () => {
