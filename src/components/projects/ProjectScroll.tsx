@@ -4,7 +4,15 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
-export function ProjectScroll() {
+export interface ProjectScrollProps {
+  anchors?: boolean;
+  lerp?: number;
+}
+
+export function ProjectScroll({
+  anchors = true,
+  lerp = 0.16,
+}: ProjectScrollProps) {
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let scroll: Lenis | undefined;
@@ -47,11 +55,11 @@ export function ProjectScroll() {
 
       scroll = new Lenis({
         autoResize: false,
-        lerp: 0.16,
+        lerp,
         smoothWheel: true,
         syncTouch: false,
         overscroll: false,
-        anchors: true,
+        anchors,
         stopInertiaOnNavigate: true,
       });
       scroll.on('virtual-scroll', wake);
@@ -81,7 +89,7 @@ export function ProjectScroll() {
       lockObserver.disconnect();
       stop();
     };
-  }, []);
+  }, [anchors, lerp]);
 
   return null;
 }

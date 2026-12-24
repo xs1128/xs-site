@@ -276,6 +276,7 @@
 }
 .projects-reel {
   --panel: max(100svh, 480px);
+  --turn-length: var(--panel);
   --side: max(0px, (100vw - 1920px) / 2);
   --bars: 0px;
   position: relative;
@@ -283,7 +284,7 @@
 }
 .projects-reel__mark {
   position: absolute;
-  top: calc(var(--at) * var(--panel));
+  top: calc(var(--at) * var(--turn-length));
   left: 0;
   width: 1px;
   height: var(--panel);
@@ -857,7 +858,9 @@
   @media (min-height: 480px) {
     .projects-reel {
       --bars: calc(100lvh - 100svh);
-      height: calc(var(--panel) * var(--count) + var(--bars));
+      --turn-length: max(var(--panel) * 1.5, 120vw);
+      --turns: calc(var(--turn-length) * (var(--count) - 1));
+      height: calc(var(--turns) + var(--panel) + var(--bars));
       view-timeline-name: --reel;
     }
     .projects-reel__stage {
@@ -884,14 +887,15 @@
       .projects-panel__index {
         animation: projects-reel-turn ease-in-out both;
         animation-timeline: --reel;
-        animation-range: contain 0% contain
-          calc(var(--panel) * (var(--count) - 1));
+        animation-range: contain 0% contain var(--turns);
       }
       .projects-panel__index {
         animation-name: projects-reel-hold;
       }
       .projects-panel:not(:first-child) .projects-art__image {
         animation-name: projects-art-pass;
+        animation-timing-function: ease-in-out;
+        animation-range-start: entry calc(100% - var(--turn-length));
       }
       @media (max-width: 960px) and (orientation: portrait) {
         .projects-panel[data-work='portfolio'] .projects-art__image {

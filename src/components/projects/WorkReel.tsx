@@ -9,6 +9,11 @@ import { ProjectArt } from './ProjectArt';
 const markId = (slug: string) => `work-${slug}`;
 const timeline = (slug: string) => `--${markId(slug)}`;
 
+const slowAtEachEnd = (turn: number) => {
+  const part = turn % 1;
+  return turn - part + part * part * (3 - 2 * part);
+};
+
 const show = (slug: string) =>
   document.getElementById(markId(slug))?.scrollIntoView();
 
@@ -17,13 +22,14 @@ export function WorkReel() {
 
   useEffect(() => {
     const reel = reelRef.current;
-    if (!reel || CSS.supports('animation-timeline: view()')) return;
+    const second = document.getElementById(markId(works[1].slug));
+    if (!reel || !second || CSS.supports('animation-timeline: view()')) return;
     let frame: number | null = null;
     const follow = () => {
       frame = null;
-      const turn = -reel.getBoundingClientRect().top / innerHeight;
+      const turn = -reel.getBoundingClientRect().top / second.offsetTop;
       const at = Math.max(0, Math.min(works.length - 1, turn));
-      reel.style.setProperty('--turn', `${at}`);
+      reel.style.setProperty('--turn', `${slowAtEachEnd(at)}`);
     };
     const schedule = () => {
       frame ??= requestAnimationFrame(follow);

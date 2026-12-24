@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ProjectsGallery } from '@/components/projects/ProjectsGallery';
+import { GalleryScroll } from '@/components/projects/GalleryScroll';
 import { ProjectNavigation } from '@/components/projects/ProjectNavigation';
 import { shareMetadata } from '@/lib/share-metadata';
 import styles from '@/components/projects/projects.module.css';
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   return (
     <main className={styles.page}>
+      <GalleryScroll />
       <ProjectNavigation appearance="dark" />
       <ProjectsGallery />
     </main>

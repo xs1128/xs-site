@@ -243,11 +243,17 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects');
-  const at = (screens: number) =>
-    page.evaluate(async (screens) => {
+  const turnLength = () =>
+    page
+      .locator('.projects-reel__mark')
+      .nth(1)
+      .evaluate((mark: HTMLElement) => mark.offsetTop);
+  const at = async (turns: number, below = 0) => {
+    const down = turns * (await turnLength()) + below;
+    return page.evaluate(async (down) => {
       const reel = document.querySelector('.projects-reel')!;
       const start = reel.getBoundingClientRect().top + scrollY;
-      scrollTo({ top: start + screens * innerHeight, behavior: 'instant' });
+      scrollTo({ top: start + down, behavior: 'instant' });
       await new Promise((done) =>
         requestAnimationFrame(() => requestAnimationFrame(done)),
       );
@@ -263,7 +269,8 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
           names: round(names.left / innerWidth),
         };
       });
-    }, screens);
+    }, down);
+  };
   const across = (panels: { across: number }[]) => panels.map((p) => p.across);
   expect(across(await at(0))).toEqual([0, 1, 2]);
   const between = await at(0.5);
@@ -274,11 +281,16 @@ test('Scrolling down moves the projects sideways, then carries on down', async (
   }
   expect(across(await at(1))).toEqual([-1, 0, 1]);
   expect(across(await at(2))).toEqual([-2, -1, 0]);
-  const after = await at(2.5);
+  const { width, height } = page.viewportSize()!;
+  expect(await turnLength()).toBeGreaterThanOrEqual(
+    Math.floor(Math.max(height * 1.5, width * 1.2)),
+  );
+  const after = await at(2, height / 2);
   expect(across(after)).toEqual([-2, -1, 0]);
   expect(after[2].down).toBe(-0.5);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(turnLength).toBe(height);
   const column = await at(1);
   expect(across(column)).toEqual([0, 0, 0]);
   expect(column.map(({ down }) => down)).toEqual([-1, 0, 1]);

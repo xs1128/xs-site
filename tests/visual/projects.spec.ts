@@ -93,6 +93,7 @@ test('Projects follows scroll position and responds to motion preferences', asyn
 
 test('Wheel input moves continuously and smoothing cleans up on navigation', async ({
   page,
+  isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/projects/homelab');
@@ -132,7 +133,8 @@ test('Wheel input moves continuously and smoothing cleans up on navigation', asy
   await expect(page.locator('html')).toHaveClass(/lenis/);
   await page.getByRole('link', { name: 'All projects', exact: true }).click();
   await expect(page).toHaveURL(/\/projects#work-/);
-  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+  if (isMobile) await expect(page.locator('html')).not.toHaveClass(/lenis/);
+  else await expect(page.locator('html')).toHaveClass(/lenis/);
   await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await page.getByRole('link', { name: 'SITE', exact: true }).click();
   await expect(page).toHaveURL('/');
